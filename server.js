@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express=require("express"),path=require("path"),fs=require("fs"),bcrypt=require("bcryptjs"),jwt=require("jsonwebtoken"),{Pool}=require("pg");
-const app=express();app.use(express.json({limit:"1mb"}));app.use(express.static(path.join(__dirname,"public")));
+const app=express();app.use(express.json({limit:"2mb"}));app.use(express.static(path.join(__dirname,"public")));
 for(const k of ["DATABASE_URL","JWT_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD"])if(!process.env[k])throw Error("Eksik ortam değişkeni: "+k);
 const db=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}});
 const log=(u,a,t,id,d={})=>db.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[u,a,t,id,d]);
@@ -194,7 +194,7 @@ app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
 
 app.get("/api/notices",auth,async(req,res)=>{
  try{
-  const q=await db.query("SELECT id,notice_type,priority,title,body,created_at FROM site_notices WHERE is_active=true ORDER BY created_at DESC,id DESC LIMIT 100");
+  const q=await db.query("SELECT id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image FROM site_notices WHERE is_active=true ORDER BY created_at DESC,id DESC LIMIT 100");
   res.json(q.rows);
  }catch(e){console.error(e);res.status(500).json({error:"Duyurular yüklenemedi."})}
 });
@@ -205,10 +205,27 @@ app.post("/api/notices",auth,writer,async(req,res)=>{
   if(!["Normal","Önemli","Acil"].includes(priority))return res.status(400).json({error:"Önem durumunu seçin."});
   if(!title||title.length>140)return res.status(400).json({error:"Başlık 1–140 karakter arasında olmalı."});
   if(!body||body.length>2500)return res.status(400).json({error:"Açıklama 1–2500 karakter arasında olmalı."});
-  const q=await db.query("INSERT INTO site_notices(notice_type,priority,title,body,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id,notice_type,priority,title,body,created_at",[type,priority,title,body,req.user.id]);
+  let imageBuffer=null,imageMime=null,imageName=clean(x.image_name)||null;
+  if(x.image_data_url){
+   const match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(x.image_data_url);
+   if(!match)return res.status(400).json({error:"Fotoğraf dosyası geçerli değil."});
+   imageMime="image/"+match[1];imageBuffer=Buffer.from(match[2],"base64");
+   if(!imageBuffer.length||imageBuffer.length>1024*1024)return res.status(400).json({error:"Fotoğraf en fazla 1 MB olmalı."});
+  }
+  if(type==="Arıza"&&!imageBuffer)return res.status(400).json({error:"Arıza bildirimi için fotoğraf yükleyin."});
+  const q=await db.query("INSERT INTO site_notices(notice_type,priority,title,body,created_by,image_data,image_mime,image_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image",[type,priority,title,body,req.user.id,imageBuffer,imageMime,imageName]);
   await log(req.user.id,"CREATE","site_notice",q.rows[0].id,{notice_type:type,priority,title});
   res.status(201).json(q.rows[0]);
  }catch(e){console.error(e);res.status(500).json({error:"Bildirim yayınlanamadı."})}
+});
+app.get("/api/notices/:id/image",auth,async(req,res)=>{
+ try{
+  const q=await db.query("SELECT image_data,image_mime FROM site_notices WHERE id=$1 AND is_active=true AND image_data IS NOT NULL",[req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:"Fotoğraf bulunamadı."});
+  res.set("Content-Type",q.rows[0].image_mime||"image/jpeg");
+  res.set("Cache-Control","private, no-store");
+  res.send(q.rows[0].image_data);
+ }catch(e){console.error(e);res.status(500).json({error:"Fotoğraf yüklenemedi."})}
 });
 app.delete("/api/notices/:id",auth,writer,async(req,res)=>{
  try{
