@@ -348,8 +348,45 @@ input:focus,select:focus,textarea:focus{
  .welcome-logo-right{width:58px!important;height:58px!important}
  .welcome{gap:9px}
 }
+
+/* Precisely center the site identity between the two matching emblems */
+header{
+ display:grid;
+ grid-template-columns:72px minmax(0,1fr) auto;
+ align-items:center;
+ gap:14px;
+}
+.header-logo-left{justify-self:start}
+.header-brand-center{
+ justify-self:center;
+ text-align:center;
+ min-width:0;
+}
+.header-brand-center .brand{font-size:21px;letter-spacing:1.2px}
+.header-brand-center .subbrand{font-size:10px;letter-spacing:1.6px}
+.headright{justify-self:end}
+.welcome{
+ justify-content:space-between;
+}
+.welcome>div{
+ flex:1;
+ min-width:0;
+ text-align:center;
+}
+.welcome h2,.welcome p,.welcome .eyebrow{text-align:center}
+@media(max-width:650px){
+ header{grid-template-columns:44px minmax(0,1fr) auto;gap:7px;padding-left:10px;padding-right:10px}
+ .header-brand-center .brand{font-size:14px;letter-spacing:.4px}
+ .header-brand-center .subbrand{font-size:7px;letter-spacing:.5px}
+ .headright{gap:5px}
+ .userpill{display:none}
+ .welcome>div{padding:0 2px}
+ .welcome h2{font-size:14px}
+ .welcome p{font-size:10px;line-height:1.35}
+ .welcome .eyebrow{font-size:7px;letter-spacing:.8px}
+}
 </style></head><body>
-<header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
+<header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
 <main id="app" class="wrap hidden">
 <section class="welcome"><img src="/green-park-logo.svg" alt="Green Park 1 Sitesi"><div><div class="eyebrow">GREEN PARK 1 SİTESİ · YÖNETİM PORTALI</div><h2>Yeşil bir yaşam, huzurlu bir yuva.</h2><p>Site yönetimi, aidat takibi ve ortak yaşam alanlarına ilişkin tüm işlemleriniz tek merkezde, güvenli ve düzenli.</p></div><img class="welcome-logo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></section>
