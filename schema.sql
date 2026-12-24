@@ -53,3 +53,22 @@ INSERT INTO blocks(name) VALUES('A'),('B'),('C'),('D') ON CONFLICT DO NOTHING;
 INSERT INTO apartments(block_id,flat_no)
  SELECT b.id,n FROM blocks b CROSS JOIN LATERAL generate_series(1,CASE b.name WHEN 'A' THEN 16 WHEN 'B' THEN 14 WHEN 'C' THEN 14 ELSE 16 END)n
  ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS dues_distributions(
+ id BIGSERIAL PRIMARY KEY,
+ period DATE NOT NULL,
+ total_expense NUMERIC(14,2) NOT NULL CHECK(total_expense>=0),
+ apartment_count INTEGER NOT NULL CHECK(apartment_count>=0),
+ created_by BIGINT REFERENCES app_users(id),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_dues_distributions_period ON dues_distributions(period,created_at DESC);
+CREATE TABLE IF NOT EXISTS dues_distribution_items(
+ id BIGSERIAL PRIMARY KEY,
+ distribution_id BIGINT NOT NULL REFERENCES dues_distributions(id) ON DELETE CASCADE,
+ apartment_id BIGINT NOT NULL REFERENCES apartments(id),
+ charge_id BIGINT REFERENCES dues_charges(id),
+ share_amount NUMERIC(14,2) NOT NULL CHECK(share_amount>=0),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(distribution_id,apartment_id)
+);
