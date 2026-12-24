@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720">
+<defs><linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#78945b"/><stop offset="1" stop-color="#24472b"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#315d35"/><stop offset="1" stop-color="#142e1b"/></linearGradient></defs>
+<circle cx="360" cy="360" r="344" fill="#fff" stroke="#183b20" stroke-width="13"/><circle cx="360" cy="360" r="326" fill="none" stroke="#8a9c6d" stroke-width="4"/>
+<g opacity=".22" fill="#a3b78c"><path d="M80 390V265l75-40 74 40v125zM490 390V250l80-44 80 44v140zM205 390V300l48-25 48 25v90zM420 390V294l52-28 52 28v96z"/></g>
+<g fill="#315d35"><path d="M93 410V280q18-86 36 0v130zM135 410V248q22-110 43 0v162zM580 410V248q22-110 43 0v162zM624 410V280q18-86 36 0v130z"/></g>
+<g fill="#e7e9dd" stroke="#53614b" stroke-width="8"><path d="M55 460V365l86-54 91 54v95z"/><path d="M493 460V365l91-54 86 54v95z"/></g>
+<g fill="#53614b"><path d="M45 366l96-65 100 65-9 14-91-59-87 59zM483 366l101-65 96 65-9 14-87-59-92 59z"/></g>
+<g fill="#8caa6a"><rect x="85" y="383" width="24" height="42"/><rect x="150" y="383" width="24" height="42"/><rect x="525" y="383" width="24" height="42"/><rect x="590" y="383" width="24" height="42"/></g>
+<path d="M360 418c-8-90-22-143-6-207 8-33 31-61 40-92-34 36-52 64-59 103-10-39-36-63-67-87 22 38 37 71 43 108-28-26-65-37-102-40 47 19 77 46 100 83 13 22 21 69 20 132z" fill="#685d3d" stroke="#4a5030" stroke-width="9" stroke-linejoin="round"/>
+<g fill="url(#leaf)" stroke="#52663a" stroke-width="2">
+<ellipse cx="360" cy="106" rx="25" ry="53"/><ellipse cx="310" cy="128" rx="28" ry="55" transform="rotate(-40 310 128)"/><ellipse cx="414" cy="127" rx="28" ry="55" transform="rotate(40 414 127)"/><ellipse cx="263" cy="176" rx="30" ry="57" transform="rotate(-55 263 176)"/><ellipse cx="458" cy="175" rx="30" ry="57" transform="rotate(55 458 175)"/><ellipse cx="213" cy="222" rx="27" ry="51" transform="rotate(-68 213 222)"/><ellipse cx="505" cy="220" rx="27" ry="51" transform="rotate(68 505 220)"/><ellipse cx="354" cy="192" rx="37" ry="65"/><ellipse cx="300" cy="215" rx="31" ry="56" transform="rotate(-36 300 215)"/><ellipse cx="416" cy="214" rx="31" ry="56" transform="rotate(36 416 214)"/>
+</g>
+<path d="M48 472Q360 520 672 472" fill="none" stroke="#315d35" stroke-width="10"/>
+<text x="360" y="555" font-family="Georgia,serif" font-size="67" font-weight="bold" text-anchor="middle" fill="#183b20" letter-spacing="2">GREEN PARK 1</text>
+<text x="360" y="598" font-family="Arial,sans-serif" font-size="26" text-anchor="middle" fill="#183b20" letter-spacing="13">SİTESİ</text>
+<path d="M165 618h390" stroke="#183b20" stroke-width="3"/><text x="360" y="650" font-family="Arial,sans-serif" font-size="17" text-anchor="middle" fill="#315d35" letter-spacing="3">YEŞİL BİR YAŞAM · HUZURLU BİR YUVA</text>
+</svg>
