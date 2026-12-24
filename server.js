@@ -63,15 +63,52 @@ app.post("/api/apartments",auth,writer,async(req,res)=>{
  try{
   const x=req.body;
   const q=await db.query(
-   "INSERT INTO apartments(block_id,flat_no,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(block_id,flat_no) DO UPDATE SET owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
-   [x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]
+   "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
+   [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]
   );
   if(!q.rowCount)return res.status(409).json({error:"Bu blok ve daire numarası zaten aktif listede bulunuyor."});
   await log(req.user.id,"UPSERT","apartment",q.rows[0].id,q.rows[0]);
   res.status(201).json(q.rows[0]);
  }catch(e){res.status(400).json({error:"Daire eklenemedi; blok ve daire numarasını kontrol edin."})}
 });
-app.put("/api/apartments/:id",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,owner_name=$3,tenant_name=$4,phone=$5,monthly_dues=$6 WHERE id=$7 AND deleted_at IS NULL RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues),req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Daire güncellenemedi."})}});
+app.put("/api/apartments/:id",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,floor_label=$3,owner_name=$4,tenant_name=$5,phone=$6,monthly_dues=$7 WHERE id=$8 AND deleted_at IS NULL RETURNING *",[x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues),req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Daire güncellenemedi."})}});
+app.post("/api/apartments/import",auth,writer,async(req,res)=>{
+ const entries=Array.isArray(req.body.entries)?req.body.entries:[];
+ if(!entries.length||entries.length>500)return res.status(400).json({error:"İçe aktarılacak daire listesi boş veya çok büyük."});
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const blocks=(await client.query("SELECT id,name FROM blocks")).rows;
+  const blockMap=new Map(blocks.map(b=>[String(b.name).trim().toLocaleUpperCase("tr-TR"),Number(b.id)]));
+  const seen=new Set();
+  const values=[];
+  for(const item of entries){
+   const blockName=String(item.block_name||"").trim().toLocaleUpperCase("tr-TR");
+   const blockId=blockMap.get(blockName);
+   const flatNo=Number(item.flat_no);
+   const name=clean(item.owner_name)||clean(item.tenant_name);
+   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||!name){
+    throw new Error("Blok, daire numarası veya sakin adı eksik/hatalı.");
+   }
+   const key=blockId+":"+flatNo;
+   if(seen.has(key))throw new Error(blockName+" blok "+flatNo+" numaralı daire listede birden fazla geçiyor.");
+   seen.add(key);
+   values.push(blockId,flatNo,clean(item.floor_label)||null,clean(item.owner_name)||null,clean(item.tenant_name)||null,clean(item.phone)||null);
+  }
+  const tuples=entries.map((_,i)=>{const p=i*6;return "($"+(p+1)+",$"+(p+2)+",$"+(p+3)+",$"+(p+4)+",$"+(p+5)+",$"+(p+6)+")"}).join(",");
+  const q=await client.query(
+   "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone) VALUES "+tuples+
+   " ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,active=true,deleted_at=NULL RETURNING id",
+   values
+  );
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'BULK_IMPORT','apartments',NULL,$2)",[req.user.id,{count:q.rowCount}]);
+  await client.query("COMMIT");
+  res.json({message:q.rowCount+" sakin/daire kaydı işlendi. Aidat tutarları ve finansal geçmiş korundu.",processed:q.rowCount});
+ }catch(e){
+  await client.query("ROLLBACK");
+  res.status(400).json({error:e.message||"Sakin listesi içe aktarılamadı."});
+ }finally{client.release()}
+});
 app.post("/api/apartments/archive-all",auth,admin,async(req,res)=>{
  const client=await db.connect();
  try{
