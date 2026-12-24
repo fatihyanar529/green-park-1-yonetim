@@ -33,7 +33,7 @@ app.post("/api/dues/payments",auth,writer,async(req,res)=>{const x=req.body,amou
 
 app.post("/api/dues/payments/bulk",auth,writer,async(req,res)=>{
  const x=req.body||{},period=x.period,entries=Array.isArray(x.entries)?x.entries:[];
- if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Dönem YYYY-AA biçiminde olmalı."});
+ if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Dönem YYYY-AA biçiminde olmalı."});
  if(!entries.length)return res.status(400).json({error:"En az bir daire seçmelisiniz."});
  if(entries.length>100)return res.status(400).json({error:"Tek seferde en fazla 100 daire tahsilatı yapılabilir."});
  const normalized=entries.map(e=>({apartment_id:Number(e.apartment_id),amount:Number(e.amount)}));
