@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express=require("express"),path=require("path"),fs=require("fs"),bcrypt=require("bcryptjs"),jwt=require("jsonwebtoken"),{Pool}=require("pg");
-const app=express();app.use(express.json({limit:"2mb"}));app.use(express.static(path.join(__dirname,"public")));
+const app=express();app.use(express.json({limit:"2mb"}));app.use((req,res,next)=>{if(req.method==="GET"){res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.setHeader("Pragma","no-cache");res.setHeader("Expires","0");}next()});app.use(express.static(path.join(__dirname,"public")));
 for(const k of ["DATABASE_URL","JWT_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD"])if(!process.env[k])throw Error("Eksik ortam değişkeni: "+k);
 const db=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}});
 const log=(u,a,t,id,d={})=>db.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[u,a,t,id,d]);
