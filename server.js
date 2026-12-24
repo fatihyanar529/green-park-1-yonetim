@@ -9,6 +9,7 @@ function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).j
 function writer(req,res,next){if(!["admin","manager","staff"].includes(req.user.role))return res.status(403).json({error:"Bu işlem için yazma yetkisi gerekli."});next()}
 const clean=(v)=>typeof v==="string"?v.trim():v;
 const num=(v)=>Number.isFinite(Number(v))?Number(v):0;
+const fixedDuesRate=(blockName,flatNo)=>["A","D"].includes(String(blockName||"").trim().toLocaleUpperCase("tr-TR"))&&[1,2,3,4].includes(Number(flatNo))?2350:2500;
 const validDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
 app.post("/api/login",async(req,res)=>{try{const q=await db.query("SELECT id,username,password_hash,role FROM app_users WHERE username=$1 AND active=true",[clean(req.body.username)]);const u=q.rows[0];let valid=!!u&&await bcrypt.compare(req.body.password||"",u.password_hash);if(!valid&&u&&u.username===process.env.ADMIN_USERNAME&&req.body.password===process.env.ADMIN_PASSWORD){const recoveryHash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[recoveryHash,u.id]);valid=true;}if(!valid)return res.status(401).json({error:"Kullanıcı adı veya parola hatalı."});const token=jwt.sign({id:u.id,username:u.username,role:u.role},process.env.JWT_SECRET,{expiresIn:"12h"});await log(u.id,"LOGIN","session",null);res.json({token,user:{id:u.id,username:u.username,role:u.role}})}catch(e){console.error(e);res.status(500).json({error:"Giriş yapılamadı."})}});
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
@@ -61,17 +62,26 @@ app.get("/api/blocks",auth,async(req,res)=>res.json((await db.query("SELECT * FR
 app.get("/api/apartments",auth,async(req,res)=>res.json((await db.query("SELECT a.*,b.name block_name FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.deleted_at IS NULL ORDER BY b.name,a.flat_no")).rows));
 app.post("/api/apartments",auth,writer,async(req,res)=>{
  try{
-  const x=req.body;
-  const q=await db.query(
-   "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
-   [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]
-  );
+  const x=req.body,block=await db.query("SELECT name FROM blocks WHERE id=$1",[x.block_id]);
+  if(!block.rowCount)return res.status(400).json({error:"Blok bulunamadı."});
+  const fixedRate=fixedDuesRate(block.rows[0].name,x.flat_no);
+  const q=await db.query("INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
+   [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,fixedRate]);
   if(!q.rowCount)return res.status(409).json({error:"Bu blok ve daire numarası zaten aktif listede bulunuyor."});
-  await log(req.user.id,"UPSERT","apartment",q.rows[0].id,q.rows[0]);
-  res.status(201).json(q.rows[0]);
+  await log(req.user.id,"UPSERT","apartment",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0]);
  }catch(e){res.status(400).json({error:"Daire eklenemedi; blok ve daire numarasını kontrol edin."})}
 });
-app.put("/api/apartments/:id",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,floor_label=$3,owner_name=$4,tenant_name=$5,phone=$6,monthly_dues=$7 WHERE id=$8 AND deleted_at IS NULL RETURNING *",[x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues),req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Daire güncellenemedi."})}});
+app.put("/api/apartments/:id",auth,writer,async(req,res)=>{
+ try{
+  const x=req.body,block=await db.query("SELECT name FROM blocks WHERE id=$1",[x.block_id]);
+  if(!block.rowCount)return res.status(400).json({error:"Blok bulunamadı."});
+  const fixedRate=fixedDuesRate(block.rows[0].name,x.flat_no);
+  const q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,floor_label=$3,owner_name=$4,tenant_name=$5,phone=$6,monthly_dues=$7 WHERE id=$8 AND deleted_at IS NULL RETURNING *",
+   [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,fixedRate,req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});
+  await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0]);
+ }catch(e){res.status(400).json({error:"Daire güncellenemedi."})}
+});
 app.post("/api/apartments/import",auth,writer,async(req,res)=>{
  const entries=Array.isArray(req.body.entries)?req.body.entries:[];
  if(!entries.length||entries.length>500)return res.status(400).json({error:"İçe aktarılacak daire listesi boş veya çok büyük."});
@@ -93,12 +103,12 @@ app.post("/api/apartments/import",auth,writer,async(req,res)=>{
    const key=blockId+":"+flatNo;
    if(seen.has(key))throw new Error(blockName+" blok "+flatNo+" numaralı daire listede birden fazla geçiyor.");
    seen.add(key);
-   values.push(blockId,flatNo,clean(item.floor_label)||null,clean(item.owner_name)||null,clean(item.tenant_name)||null,clean(item.phone)||null);
+   values.push(blockId,flatNo,clean(item.floor_label)||null,clean(item.owner_name)||null,clean(item.tenant_name)||null,clean(item.phone)||null,fixedDuesRate(blockName,flatNo));
   }
-  const tuples=entries.map((_,i)=>{const p=i*6;return "($"+(p+1)+",$"+(p+2)+",$"+(p+3)+",$"+(p+4)+",$"+(p+5)+",$"+(p+6)+")"}).join(",");
+  const tuples=entries.map((_,i)=>{const p=i*7;return "($"+(p+1)+",$"+(p+2)+",$"+(p+3)+",$"+(p+4)+",$"+(p+5)+",$"+(p+6)+",$"+(p+7)+")"}).join(",");
   const q=await client.query(
-   "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone) VALUES "+tuples+
-   " ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,active=true,deleted_at=NULL RETURNING id",
+   "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES "+tuples+
+   " ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL RETURNING id",
    values
   );
   await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'BULK_IMPORT','apartments',NULL,$2)",[req.user.id,{count:q.rowCount}]);
@@ -148,8 +158,15 @@ app.get("/api/dues/three-unpaid",auth,async(req,res)=>{
   res.json({items:q.rows});
  }catch(e){console.error("Three unpaid dues error:",e);res.status(500).json({error:"Üç aidat borcu listesi alınamadı."})}
 });
-app.post("/api/dues/generate",auth,writer,async(req,res)=>{const period=req.body.period;if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});const q=await db.query("INSERT INTO dues_charges(apartment_id,period,amount,description) SELECT id,($1||'-01')::date,monthly_dues,'Aylık aidat' FROM apartments WHERE active=true AND deleted_at IS NULL AND monthly_dues>0 ON CONFLICT(apartment_id,period) DO NOTHING RETURNING id",[period]);await log(req.user.id,"GENERATE","dues",null,{period,count:q.rowCount});res.json({message:q.rowCount+" daire için aidat oluşturuldu.",created:q.rowCount})});
-app.post("/api/dues/payments",auth,writer,async(req,res)=>{const x=req.body,amount=num(x.amount);if(amount<=0||!x.apartment_id||!/^\d{4}-\d{2}$/.test(x.period||""))return res.status(400).json({error:"Daire, dönem ve pozitif ödeme tutarı gerekli."});const c=await db.connect();try{await c.query("BEGIN");let q=await c.query("SELECT id,amount FROM dues_charges WHERE apartment_id=$1 AND to_char(period,'YYYY-MM')=$2 FOR UPDATE",[x.apartment_id,x.period]);if(!q.rowCount){const a=await c.query("SELECT monthly_dues FROM apartments WHERE id=$1 AND active=true",[x.apartment_id]);if(!a.rowCount)throw Error("Aktif daire bulunamadı.");q=await c.query("INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,($2||'-01')::date,$3,'Aylık aidat') RETURNING id,amount",[x.apartment_id,x.period,a.rows[0].monthly_dues]);}const paid=await c.query("SELECT COALESCE(SUM(amount),0) amount FROM dues_payments WHERE charge_id=$1",[q.rows[0].id]);const balance=num(q.rows[0].amount)-num(paid.rows[0].amount);if(amount>balance+0.005)throw Error("Ödeme kalan borçtan fazla olamaz. Kalan: "+balance.toFixed(2));const tx=await c.query("INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Tahsilatı',$2,$3,$4,$5) RETURNING id",[x.apartment_id,"Aidat tahsilatı "+x.period,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),req.user.id]);const p=await c.query("INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[q.rows[0].id,x.apartment_id,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),clean(x.method)||"Nakit",clean(x.notes)||null,tx.rows[0].id,req.user.id]);await c.query("COMMIT");await log(req.user.id,"CREATE","dues_payment",p.rows[0].id,{amount,period:x.period});res.status(201).json(p.rows[0])}catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message||"Tahsilat kaydedilemedi."})}finally{c.release()}});
+app.post("/api/dues/generate",auth,writer,async(req,res)=>{
+ const period=req.body.period;
+ if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(period<"2026-12")return res.status(400).json({error:"Sabit aidat tarifesi Aralık 2026 döneminden itibaren geçerlidir. Geçmiş dönemleri yeniden oluşturmayın."});
+ const q=await db.query("INSERT INTO dues_charges(apartment_id,period,amount,description) SELECT a.id,($1||'-01')::date,CASE WHEN b.name IN ('A','D') AND a.flat_no BETWEEN 1 AND 4 THEN 2350 ELSE 2500 END,'Aylık aidat · Sabit tarife' FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.active=true AND a.deleted_at IS NULL ON CONFLICT(apartment_id,period) DO NOTHING RETURNING id",[period]);
+ await log(req.user.id,"GENERATE","dues",null,{period,count:q.rowCount,tariff:"2500; A1-4,D1-4:2350"});
+ res.json({message:q.rowCount+" daire için sabit tarifeli aidat oluşturuldu.",created:q.rowCount});
+});
+app.post("/api/dues/payments",auth,writer,async(req,res)=>{const x=req.body,amount=num(x.amount);if(amount<=0||!x.apartment_id||!/^\d{4}-\d{2}$/.test(x.period||""))return res.status(400).json({error:"Daire, dönem ve pozitif ödeme tutarı gerekli."});const c=await db.connect();try{await c.query("BEGIN");let q=await c.query("SELECT id,amount FROM dues_charges WHERE apartment_id=$1 AND to_char(period,'YYYY-MM')=$2 FOR UPDATE",[x.apartment_id,x.period]);if(!q.rowCount){if(x.period<"2026-12")throw Error("Aralık 2026 öncesi dönem için önceden oluşturulmuş aidat tahakkuku bulunamadı.");const a=await c.query("SELECT a.flat_no,b.name block_name FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.id=$1 AND a.active=true",[x.apartment_id]);if(!a.rowCount)throw Error("Aktif daire bulunamadı.");const rate=fixedDuesRate(a.rows[0].block_name,a.rows[0].flat_no);q=await c.query("INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,($2||'-01')::date,$3,'Aylık aidat · Sabit tarife') RETURNING id,amount",[x.apartment_id,x.period,rate]);}const paid=await c.query("SELECT COALESCE(SUM(amount),0) amount FROM dues_payments WHERE charge_id=$1",[q.rows[0].id]);const balance=num(q.rows[0].amount)-num(paid.rows[0].amount);if(amount>balance+0.005)throw Error("Ödeme kalan borçtan fazla olamaz. Kalan: "+balance.toFixed(2));const tx=await c.query("INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Tahsilatı',$2,$3,$4,$5) RETURNING id",[x.apartment_id,"Aidat tahsilatı "+x.period,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),req.user.id]);const p=await c.query("INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[q.rows[0].id,x.apartment_id,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),clean(x.method)||"Nakit",clean(x.notes)||null,tx.rows[0].id,req.user.id]);await c.query("COMMIT");await log(req.user.id,"CREATE","dues_payment",p.rows[0].id,{amount,period:x.period});res.status(201).json(p.rows[0])}catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message||"Tahsilat kaydedilemedi."})}finally{c.release()}});
 
 app.post("/api/dues/payments/bulk",auth,writer,async(req,res)=>{
  const x=req.body||{},period=x.period,entries=Array.isArray(x.entries)?x.entries:[];
@@ -327,6 +344,21 @@ app.delete("/api/notices/:id/permanent",auth,writer,async(req,res)=>{
 });
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
+async function applyFixedDuesTariffOnce(){
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='FIXED_DUES_TARIFF_FROM_202612' LIMIT 1");
+  if(marker.rowCount){await client.query("COMMIT");return;}
+  const apartments=await client.query("UPDATE apartments a SET monthly_dues=CASE WHEN b.name IN ('A','D') AND a.flat_no BETWEEN 1 AND 4 THEN 2350 ELSE 2500 END FROM blocks b WHERE b.id=a.block_id AND a.deleted_at IS NULL RETURNING a.id");
+  const charges=await client.query("UPDATE dues_charges c SET amount=GREATEST(CASE WHEN b.name IN ('A','D') AND a.flat_no BETWEEN 1 AND 4 THEN 2350 ELSE 2500 END,COALESCE(p.paid,0)),description='Aylık aidat · Sabit tarife' FROM apartments a JOIN blocks b ON b.id=a.block_id LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id) p ON p.charge_id=c.id WHERE c.apartment_id=a.id AND c.period>=DATE '2026-12-01' AND a.deleted_at IS NULL RETURNING c.id");
+  const details={effective_from:"2026-12",standard_amount:2500,reduced_amount:2350,reduced_apartments:["A Blok 1-4","D Blok 1-4"],apartments_updated:apartments.rowCount,period_charges_updated:charges.rowCount,paid_amounts_preserved:true};
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'FIXED_DUES_TARIFF_FROM_202612','dues',NULL,$1)",[details]);
+  await client.query("COMMIT");
+  console.log("Sabit aidat tarifesi uygulandı:",apartments.rowCount,"daire,",charges.rowCount,"Aralık 2026 ve sonrası tahakkuk; normal 2500 TL, A/D Blok 1-4 2350 TL.");
+ }catch(e){await client.query("ROLLBACK");throw e;}
+ finally{client.release()}
+}
 async function importResidentDirectoryOnce(){
  const raw=process.env.GP_RESIDENT_ROSTER_JSON;
  if(!raw)return;
@@ -415,5 +447,6 @@ async function importIncomeExpenseWorkbookOnce(){
  await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);
  await importResidentDirectoryOnce();
  await importIncomeExpenseWorkbookOnce();
+ await applyFixedDuesTariffOnce();
  app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"));
 })().catch(e=>{console.error(e);process.exit(1)});
