@@ -1,17 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720">
-<defs><linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#78945b"/><stop offset="1" stop-color="#24472b"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#315d35"/><stop offset="1" stop-color="#142e1b"/></linearGradient></defs>
-<circle cx="360" cy="360" r="344" fill="#fff" stroke="#183b20" stroke-width="13"/><circle cx="360" cy="360" r="326" fill="none" stroke="#8a9c6d" stroke-width="4"/>
-<g opacity=".22" fill="#a3b78c"><path d="M80 390V265l75-40 74 40v125zM490 390V250l80-44 80 44v140zM205 390V300l48-25 48 25v90zM420 390V294l52-28 52 28v96z"/></g>
-<g fill="#315d35"><path d="M93 410V280q18-86 36 0v130zM135 410V248q22-110 43 0v162zM580 410V248q22-110 43 0v162zM624 410V280q18-86 36 0v130z"/></g>
-<g fill="#e7e9dd" stroke="#53614b" stroke-width="8"><path d="M55 460V365l86-54 91 54v95z"/><path d="M493 460V365l91-54 86 54v95z"/></g>
-<g fill="#53614b"><path d="M45 366l96-65 100 65-9 14-91-59-87 59zM483 366l101-65 96 65-9 14-87-59-92 59z"/></g>
-<g fill="#8caa6a"><rect x="85" y="383" width="24" height="42"/><rect x="150" y="383" width="24" height="42"/><rect x="525" y="383" width="24" height="42"/><rect x="590" y="383" width="24" height="42"/></g>
-<path d="M360 418c-8-90-22-143-6-207 8-33 31-61 40-92-34 36-52 64-59 103-10-39-36-63-67-87 22 38 37 71 43 108-28-26-65-37-102-40 47 19 77 46 100 83 13 22 21 69 20 132z" fill="#685d3d" stroke="#4a5030" stroke-width="9" stroke-linejoin="round"/>
-<g fill="url(#leaf)" stroke="#52663a" stroke-width="2">
-<ellipse cx="360" cy="106" rx="25" ry="53"/><ellipse cx="310" cy="128" rx="28" ry="55" transform="rotate(-40 310 128)"/><ellipse cx="414" cy="127" rx="28" ry="55" transform="rotate(40 414 127)"/><ellipse cx="263" cy="176" rx="30" ry="57" transform="rotate(-55 263 176)"/><ellipse cx="458" cy="175" rx="30" ry="57" transform="rotate(55 458 175)"/><ellipse cx="213" cy="222" rx="27" ry="51" transform="rotate(-68 213 222)"/><ellipse cx="505" cy="220" rx="27" ry="51" transform="rotate(68 505 220)"/><ellipse cx="354" cy="192" rx="37" ry="65"/><ellipse cx="300" cy="215" rx="31" ry="56" transform="rotate(-36 300 215)"/><ellipse cx="416" cy="214" rx="31" ry="56" transform="rotate(36 416 214)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title desc">
+<title id="title">Green Park 1 Sitesi logosu</title>
+<desc id="desc">Ortasında büyük bir ağaç, iki yanında modern evler bulunan dairesel Green Park 1 Sitesi amblemi.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fafff5"/><stop offset="1" stop-color="#e5efd9"/></linearGradient>
+ <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#59472c"/><stop offset=".45" stop-color="#9b8556"/><stop offset="1" stop-color="#3c4a29"/></linearGradient>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b56a"/><stop offset=".55" stop-color="#426b34"/><stop offset="1" stop-color="#1e4828"/></linearGradient>
+ <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#687164"/><stop offset="1" stop-color="#29372d"/></linearGradient>
+ <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#315e35"/><stop offset="1" stop-color="#163b22"/></linearGradient>
+ <clipPath id="inside"><circle cx="360" cy="360" r="330"/></clipPath>
+ <g id="leaflet" fill="url(#leaf)" stroke="#31532e" stroke-width="1.1">
+  <path d="M0 0C-10-13-8-29 2-42 14-27 13-11 0 0Z"/>
+ </g>
+</defs>
+<circle cx="360" cy="360" r="348" fill="#fff" stroke="#183d22" stroke-width="14"/>
+<circle cx="360" cy="360" r="330" fill="url(#sky)" stroke="#83966c" stroke-width="4"/>
+<g clip-path="url(#inside)">
+ <!-- distant skyline -->
+ <g fill="#b7c9a6" opacity=".68">
+  <path d="M65 405V285l60-34 60 34v120zM150 405V320l49-27 49 27v85zM465 405V320l49-27 49 27v85zM535 405V275l64-36 64 36v130z"/>
+  <g fill="#eef4e7"><path d="M91 300h13v18H91zm35-5h13v18h-13zm-35 36h13v18H91zm35-1h13v18h-13zM563 292h14v18h-14zm34-7h14v18h-14zm-34 42h14v18h-14zm34-2h14v18h-14z"/></g>
+ </g>
+ <!-- cypress and landscaped garden -->
+ <g fill="#315d35"><path d="M57 456q7-120 20-157 14 38 20 157zM97 456q8-154 22-198 16 50 22 198zM581 456q7-154 22-198 15 46 22 198zM623 456q7-120 20-157 14 38 20 157z"/></g>
+ <path d="M35 469Q170 446 265 469T480 469Q590 445 685 469V505H35Z" fill="#6f9954"/>
+ <path d="M40 489Q180 470 280 492T500 490Q610 470 680 492" fill="none" stroke="#a8bf81" stroke-width="10"/>
+ <!-- left modern villa -->
+ <g stroke="#4c5b46" stroke-width="5" stroke-linejoin="round">
+  <path d="M48 460V385l90-57 93 57v75z" fill="#f7f5e9"/>
+  <path d="M40 388l98-70 101 70-8 12-93-62-91 62z" fill="url(#roof)"/>
+  <path d="M75 460v-52h45v52m28 0v-52h49v52" fill="#d9e3d0"/>
+  <path d="M83 411h29v38H83zm74 0h31v38h-31z" fill="#a7c5a1"/>
+  <path d="M48 385h184" fill="none" stroke="#35483a" stroke-width="7"/>
+  <path d="M48 458h184" fill="none" stroke="#6e8660" stroke-width="6"/>
+ </g>
+ <!-- right modern villa -->
+ <g stroke="#4c5b46" stroke-width="5" stroke-linejoin="round">
+  <path d="M489 460v-75l93-57 90 57v75z" fill="#f7f5e9"/>
+  <path d="M481 388l101-70 98 70-8 12-91-62-93 62z" fill="url(#roof)"/>
+  <path d="M497 460v-52h49v52m28 0v-52h45v52" fill="#d9e3d0"/>
+  <path d="M505 411h31v38h-31zm74 0h29v38h-29z" fill="#a7c5a1"/>
+  <path d="M489 385h184" fill="none" stroke="#35483a" stroke-width="7"/>
+  <path d="M489 458h184" fill="none" stroke="#6e8660" stroke-width="6"/>
+ </g>
+ <!-- central old oak -->
+ <path d="M360 443C338 401 347 359 341 328C331 282 296 262 266 238C305 250 334 269 352 296C347 249 329 217 303 186C342 205 365 238 370 278C393 226 421 196 462 180C425 214 402 249 393 298C422 266 456 247 493 236C457 265 424 288 400 325C381 357 389 405 378 443Z" fill="url(#trunk)" stroke="#514a2e" stroke-width="7" stroke-linejoin="round"/>
+ <g fill="none" stroke="#d0bd86" stroke-width="5" stroke-linecap="round" opacity=".78">
+  <path d="M360 439C354 386 368 346 358 303M371 415C392 357 425 320 461 291M350 385C319 340 284 315 244 294M371 335C379 277 396 239 423 208"/>
+  <path d="M356 401C337 359 328 336 299 311M383 394C412 351 442 337 475 319"/>
+ </g>
+ <!-- oak canopy branches -->
+ <g fill="none" stroke="#594b2e" stroke-width="6" stroke-linecap="round">
+  <path d="M364 321C312 260 260 223 187 211M362 294C314 225 285 183 246 143M373 301C418 235 463 204 535 188M382 330C446 276 498 258 568 253M350 332C290 288 235 275 166 278M373 269C390 208 399 168 397 121"/>
+ </g>
+ <!-- rich leafy canopy -->
+ <g>
+  <g transform="translate(360 160)">
+   <use href="#leaflet" transform="translate(0 0) rotate(0) scale(1.1)"/>
+   <use href="#leaflet" transform="translate(-34 15) rotate(-48)"/><use href="#leaflet" transform="translate(34 15) rotate(48)"/>
+   <use href="#leaflet" transform="translate(-68 38) rotate(-60)"/><use href="#leaflet" transform="translate(68 38) rotate(60)"/>
+   <use href="#leaflet" transform="translate(-100 65) rotate(-70)"/><use href="#leaflet" transform="translate(100 65) rotate(70)"/>
+   <use href="#leaflet" transform="translate(-130 88) rotate(-78)"/><use href="#leaflet" transform="translate(130 88) rotate(78)"/>
+   <use href="#leaflet" transform="translate(-158 111) rotate(-82)"/><use href="#leaflet" transform="translate(158 111) rotate(82)"/>
+   <use href="#leaflet" transform="translate(-185 139) rotate(-94)"/><use href="#leaflet" transform="translate(185 139) rotate(94)"/>
+   <use href="#leaflet" transform="translate(-214 164) rotate(-100)"/><use href="#leaflet" transform="translate(214 164) rotate(100)"/>
+   <use href="#leaflet" transform="translate(-92 -5) rotate(-40)"/><use href="#leaflet" transform="translate(92 -5) rotate(40)"/>
+   <use href="#leaflet" transform="translate(-45 -35) rotate(-20)"/><use href="#leaflet" transform="translate(45 -35) rotate(20)"/>
+   <use href="#leaflet" transform="translate(-12 -60) rotate(-5)"/><use href="#leaflet" transform="translate(15 -62) rotate(8)"/>
+  </g>
+  <g fill="url(#leaf)" stroke="#31532e" stroke-width="1.2">
+   <ellipse cx="248" cy="188" rx="13" ry="29" transform="rotate(-54 248 188)"/>
+   <ellipse cx="282" cy="137" rx="12" ry="28" transform="rotate(-35 282 137)"/>
+   <ellipse cx="326" cy="111" rx="12" ry="27" transform="rotate(-18 326 111)"/>
+   <ellipse cx="398" cy="104" rx="12" ry="28" transform="rotate(15 398 104)"/>
+   <ellipse cx="445" cy="135" rx="13" ry="28" transform="rotate(35 445 135)"/>
+   <ellipse cx="480" cy="188" rx="13" ry="29" transform="rotate(54 480 188)"/>
+   <ellipse cx="195" cy="245" rx="13" ry="28" transform="rotate(-75 195 245)"/>
+   <ellipse cx="525" cy="243" rx="13" ry="28" transform="rotate(75 525 243)"/>
+   <ellipse cx="300" cy="225" rx="11" ry="25" transform="rotate(-42 300 225)"/>
+   <ellipse cx="424" cy="225" rx="11" ry="25" transform="rotate(42 424 225)"/>
+  </g>
+ </g>
+ <!-- garden details -->
+ <g fill="#315f34"><circle cx="255" cy="455" r="20"/><circle cx="278" cy="448" r="17"/><circle cx="449" cy="451" r="19"/><circle cx="470" cy="458" r="15"/></g>
+ <path d="M246 474H474" stroke="#6b7d45" stroke-width="5" stroke-linecap="round"/>
+ <!-- typography panel -->
+ <path d="M28 504Q360 535 692 504V720H28Z" fill="#fff" opacity=".97"/>
+ <path d="M33 507Q360 541 687 507" fill="none" stroke="#234a2a" stroke-width="9"/>
+ <text x="360" y="583" font-family="Georgia,serif" font-size="65" font-weight="bold" text-anchor="middle" fill="#183b20" letter-spacing="1">GREEN PARK 1</text>
+ <text x="360" y="625" font-family="Arial,sans-serif" font-size="27" text-anchor="middle" fill="#183b20" letter-spacing="12">SİTESİ</text>
+ <path d="M166 642h388" stroke="#315d35" stroke-width="3"/>
+ <text x="360" y="674" font-family="Arial,sans-serif" font-size="17" text-anchor="middle" fill="#315d35" letter-spacing="2">YEŞİL BİR YAŞAM • HUZURLU BİR YUVA</text>
 </g>
-<path d="M48 472Q360 520 672 472" fill="none" stroke="#315d35" stroke-width="10"/>
-<text x="360" y="555" font-family="Georgia,serif" font-size="67" font-weight="bold" text-anchor="middle" fill="#183b20" letter-spacing="2">GREEN PARK 1</text>
-<text x="360" y="598" font-family="Arial,sans-serif" font-size="26" text-anchor="middle" fill="#183b20" letter-spacing="13">SİTESİ</text>
-<path d="M165 618h390" stroke="#183b20" stroke-width="3"/><text x="360" y="650" font-family="Arial,sans-serif" font-size="17" text-anchor="middle" fill="#315d35" letter-spacing="3">YEŞİL BİR YAŞAM · HUZURLU BİR YUVA</text>
+<circle cx="360" cy="360" r="348" fill="none" stroke="#183d22" stroke-width="14"/>
 </svg>
