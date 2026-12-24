@@ -87,3 +87,7 @@ CREATE TABLE IF NOT EXISTS site_notices(
 );
 CREATE INDEX IF NOT EXISTS idx_site_notices_active_created
  ON site_notices(is_active,created_at DESC);
+
+ALTER TABLE site_notices ADD COLUMN IF NOT EXISTS image_data BYTEA;
+ALTER TABLE site_notices ADD COLUMN IF NOT EXISTS image_mime TEXT;
+ALTER TABLE site_notices ADD COLUMN IF NOT EXISTS image_name TEXT;
