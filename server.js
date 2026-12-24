@@ -18,6 +18,45 @@ app.post("/api/users",auth,admin,async(req,res)=>{try{const username=clean(req.b
 app.put("/api/users/:id",auth,admin,async(req,res)=>{try{const id=Number(req.params.id),role=req.body.role,active=req.body.active;if(id===Number(req.user.id)&&active===false)return res.status(400).json({error:"Kendi hesabınızı pasife alamazsınız."});if(role&&!["admin","manager","staff","viewer"].includes(role))return res.status(400).json({error:"Geçersiz yetki."});const q=await db.query("UPDATE app_users SET role=COALESCE($1,role),active=COALESCE($2,active) WHERE id=$3 RETURNING id,username,role,active,created_at",[role||null,typeof active==="boolean"?active:null,id]);if(!q.rowCount)return res.status(404).json({error:"Kullanıcı bulunamadı."});await log(req.user.id,"UPDATE","user",id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Kullanıcı güncellenemedi."})}});
 app.post("/api/users/:id/reset-password",auth,admin,async(req,res)=>{const password=req.body.password||"";if(password.length<10)return res.status(400).json({error:"Parola en az 10 karakter olmalı."});const hash=await bcrypt.hash(password,12);const q=await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[hash,req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Kullanıcı bulunamadı."});await log(req.user.id,"RESET_PASSWORD","user",req.params.id);res.json({message:"Kullanıcı parolası yenilendi."})});
 app.get("/api/dashboard",auth,async(req,res)=>{const [a,m,dues,staff,assets]=await Promise.all([db.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE active)::int active FROM apartments WHERE deleted_at IS NULL"),db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE kind='income'),0) income,COALESCE(SUM(amount) FILTER(WHERE kind='expense'),0) expense FROM transactions"),db.query("SELECT COALESCE(SUM(c.amount-COALESCE(p.paid,0)),0) outstanding FROM dues_charges c LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id)p ON p.charge_id=c.id"),db.query("SELECT COUNT(*)::int count FROM employees WHERE active=true"),db.query("SELECT COUNT(*)::int count,COALESCE(SUM(quantity*unit_cost),0) value FROM fixed_assets WHERE status='Aktif'")]);res.json({apartments:a.rows[0],income:m.rows[0].income,expense:m.rows[0].expense,balance:num(m.rows[0].income)-num(m.rows[0].expense),outstanding:dues.rows[0].outstanding,employees:staff.rows[0].count,assets:assets.rows[0]})});
+
+app.get("/api/dashboard/charts",auth,async(req,res)=>{
+ try{
+  const [monthly,blocks,expenses]=await Promise.all([
+   db.query(`WITH months AS (
+     SELECT generate_series(date_trunc('month',CURRENT_DATE)-INTERVAL '5 months',
+       date_trunc('month',CURRENT_DATE),INTERVAL '1 month')::date AS month
+    ), totals AS (
+     SELECT date_trunc('month',transaction_date)::date AS month,
+       COALESCE(SUM(amount) FILTER(WHERE kind='income'),0) AS income,
+       COALESCE(SUM(amount) FILTER(WHERE kind='expense'),0) AS expense
+     FROM transactions
+     WHERE transaction_date >= date_trunc('month',CURRENT_DATE)-INTERVAL '5 months'
+       AND transaction_date < date_trunc('month',CURRENT_DATE)+INTERVAL '1 month'
+     GROUP BY 1
+    )
+    SELECT to_char(m.month,'TMMon') AS label,
+      COALESCE(t.income,0) AS income,COALESCE(t.expense,0) AS expense
+    FROM months m LEFT JOIN totals t ON t.month=m.month ORDER BY m.month`),
+   db.query(`SELECT b.name,
+       COALESCE(SUM(dc.amount),0) AS billed,
+       COALESCE(SUM(p.paid),0) AS paid,
+       COALESCE(SUM(dc.amount-COALESCE(p.paid,0)),0) AS remaining
+     FROM blocks b
+     JOIN apartments a ON a.block_id=b.id AND a.active=true AND a.deleted_at IS NULL
+     LEFT JOIN dues_charges dc ON dc.apartment_id=a.id AND dc.period=date_trunc('month',CURRENT_DATE)::date
+     LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id) p ON p.charge_id=dc.id
+     GROUP BY b.name ORDER BY b.name`),
+   db.query(`SELECT category,COALESCE(SUM(amount),0) AS amount
+     FROM transactions WHERE kind='expense'
+       AND transaction_date >= date_trunc('month',CURRENT_DATE)
+       AND transaction_date < date_trunc('month',CURRENT_DATE)+INTERVAL '1 month'
+     GROUP BY category ORDER BY amount DESC LIMIT 8`)
+  ]);
+  res.json({monthly:monthly.rows.map(x=>({label:x.label,income:num(x.income),expense:num(x.expense)})),
+   blocks:blocks.rows.map(x=>({name:x.name,billed:num(x.billed),paid:num(x.paid),remaining:num(x.remaining)})),
+   expenseCategories:expenses.rows.map(x=>({category:x.category,amount:num(x.amount)}))});
+ }catch(e){console.error("Dashboard chart error:",e);res.status(500).json({error:"Grafik verileri alınamadı."})}
+});
 app.get("/api/blocks",auth,async(req,res)=>res.json((await db.query("SELECT * FROM blocks ORDER BY name")).rows));
 app.get("/api/apartments",auth,async(req,res)=>res.json((await db.query("SELECT a.*,b.name block_name FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.deleted_at IS NULL ORDER BY b.name,a.flat_no")).rows));
 app.post("/api/apartments",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("INSERT INTO apartments(block_id,flat_no,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]);await log(req.user.id,"CREATE","apartment",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])}catch(e){res.status(400).json({error:"Daire eklenemedi; blok/daire numarası dolu olabilir."})}});
