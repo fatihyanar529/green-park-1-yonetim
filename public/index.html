@@ -237,7 +237,7 @@ tr:hover td{background:#f0faf1}
 .notice-preview{margin-top:9px;max-width:320px;border:1px solid #cde4d2;border-radius:10px;overflow:hidden}
 .notice-preview img{display:block;width:100%;max-height:190px;object-fit:contain}
 
-</style></head><body>
+\n.notice-file-input{display:block;width:100%;padding:11px;background:#f4fbf5;border:1px solid #bcdcc4;border-radius:10px;color:#174b2e;cursor:pointer}\n.notice-file-input::file-selector-button{margin-right:12px;padding:9px 14px;border:0;border-radius:8px;background:linear-gradient(135deg,#08743a,#18a24e);color:#fff;font-weight:700;cursor:pointer}\n</style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
 <main id="app" class="wrap hidden">
@@ -261,7 +261,7 @@ tr:hover td{background:#f0faf1}
    <div class="field"><label>Başlık</label><input name="title" maxlength="140" placeholder="Örn. Asansör bakım çalışması" required></div>
   </div>
   <div class="field"><label>Açıklama / Uyarı yazısı</label><textarea name="body" rows="4" maxlength="2500" placeholder="Kat maliklerine iletilecek açıklamayı yazın..." required></textarea></div>
-  <div class="field" id="noticeImageField" style="display:none"><label>Arıza fotoğrafı (JPG / PNG / WEBP)</label><input id="noticeImage" name="noticeImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="small muted">Arıza kaydında fotoğraf yükleyin. Fotoğraf otomatik küçültülerek saklanır.</div><div id="noticeImagePreview" class="notice-preview hidden"></div></div>
+  <div class="field" id="noticeImageField"><label for="noticeImage">Fotoğraf seç (JPG / PNG / WEBP)</label><input id="noticeImage" class="notice-file-input" name="noticeImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="small muted">Duyuru ve uyarılara fotoğraf ekleyebilirsiniz. Arıza bildiriminde fotoğraf zorunludur.</div><div id="noticeImagePreview" class="notice-preview hidden"></div></div>
   <div class="toolbar"><button type="submit">Yayınla</button><button type="button" class="secondary" id="noticeCancel">Vazgeç</button></div>
  </form>
  <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
@@ -410,9 +410,9 @@ const noticeTypeInput=$("noticeForm").elements.notice_type;
 const noticeImageField=$("noticeImageField"),noticeImageInput=$("noticeImage"),noticeImagePreview=$("noticeImagePreview");
 function syncNoticePhotoField(){
  const isFault=noticeTypeInput.value==="Arıza";
- noticeImageField.style.display=isFault?"block":"none";
+ noticeImageField.style.display="block";
  noticeImageInput.required=isFault;
- if(!isFault){noticeImageInput.value="";noticeImagePreview.classList.add("hidden");noticeImagePreview.replaceChildren()}
+ noticeImageInput.setAttribute("aria-required",String(isFault));
 }
 noticeTypeInput.addEventListener("change",syncNoticePhotoField);
 syncNoticePhotoField();
