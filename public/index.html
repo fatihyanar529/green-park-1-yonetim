@@ -238,56 +238,98 @@ tr:hover td{background:#f0faf1}
 .notice-preview img{display:block;width:100%;max-height:190px;object-fit:contain}
 
 \n.notice-file-input{display:block;width:100%;padding:11px;background:#f4fbf5;border:1px solid #bcdcc4;border-radius:10px;color:#174b2e;cursor:pointer}\n.notice-file-input::file-selector-button{margin-right:12px;padding:9px 14px;border:0;border-radius:8px;background:linear-gradient(135deg,#08743a,#18a24e);color:#fff;font-weight:700;cursor:pointer}\n
-/* Green Park 1: orange leaf-shaped controls over the green site photo */
+/* Green Park 1: glossy bright-green leaf controls and vivid green photo backdrop */
 html,body{min-height:100%}
 body{
+ color:#063d1a;
+ background-color:#38d94d;
  background-image:
-  linear-gradient(125deg,rgba(4,62,29,.58),rgba(7,79,37,.42)),
+  linear-gradient(125deg,rgba(36,224,72,.84) 0%,rgba(102,244,91,.78) 48%,rgba(19,190,55,.84) 100%),
   url("https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=2200&q=85");
  background-size:cover;
  background-position:center center;
  background-repeat:no-repeat;
  background-attachment:fixed;
 }
-body:before{opacity:.07}
-/* Asymmetric rounded ends give controls a soft leaf silhouette */
+body:before{
+ opacity:.10;
+ background-image:radial-gradient(rgba(0,105,33,.38) .65px,transparent .65px);
+ background-size:19px 19px;
+}
+/* Glossy leaf-like asymmetric buttons */
 button:not(.danger):not(.ghost){
- background:linear-gradient(135deg,#ff9b27 0%,#f27616 55%,#df5d0d 100%);
- color:#fff;
- border-radius:18px 5px 18px 5px;
- box-shadow:0 4px 12px rgba(171,83,12,.23);
+ position:relative;
+ overflow:hidden;
+ border:1px solid rgba(28,166,53,.55);
+ border-radius:4px 26px 4px 26px;
+ background:linear-gradient(145deg,#d4ff9a 0%,#9eff69 18%,#54e64b 46%,#20c83d 74%,#079b2d 100%);
+ color:#064b1b;
+ text-shadow:0 1px 0 rgba(255,255,255,.55);
+ box-shadow:
+  inset 0 2px 3px rgba(255,255,255,.78),
+  inset 0 -4px 8px rgba(0,104,29,.22),
+  0 5px 13px rgba(0,105,32,.25);
+}
+button:not(.danger):not(.ghost)::after{
+ content:"";
+ position:absolute;
+ top:3px;
+ left:13%;
+ width:48%;
+ height:34%;
+ border-radius:100%;
+ background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0));
+ pointer-events:none;
 }
 button:not(.danger):not(.ghost):hover{
- background:linear-gradient(135deg,#ffad3d 0%,#ed7718 60%,#cf5008 100%);
- box-shadow:0 7px 17px rgba(171,83,12,.30);
+ background:linear-gradient(145deg,#e5ffb5 0%,#aaff75 20%,#69ef55 48%,#25d346 76%,#08a334 100%);
+ box-shadow:
+  inset 0 2px 4px rgba(255,255,255,.85),
+  inset 0 -4px 8px rgba(0,104,29,.18),
+  0 7px 17px rgba(0,105,32,.32);
+ filter:saturate(1.08);
 }
 button.secondary{
- background:linear-gradient(135deg,#fff0d9 0%,#ffe0b6 100%);
- border:1px solid #f2c58f;
- color:#99500d;
- border-radius:16px 5px 16px 5px;
- box-shadow:none;
+ position:relative;
+ overflow:hidden;
+ border:1px solid #8ddc98;
+ border-radius:4px 22px 4px 22px;
+ background:linear-gradient(145deg,#f0ffe4 0%,#d9ffc8 38%,#b1f2a6 100%);
+ color:#17612a;
+ box-shadow:inset 0 2px 3px rgba(255,255,255,.9),0 3px 8px rgba(0,100,30,.10);
 }
-button.secondary:hover{background:#ffd49a;color:#7c3d08}
+button.secondary:hover{background:linear-gradient(145deg,#f7ffea,#caffb6 60%,#9de98e);color:#0d4d1d}
 .nav{
- background:rgba(235,247,232,.95);
- border-color:#c5dfc5;
+ background:rgba(227,255,225,.92);
+ border-color:#9bdfa5;
+ box-shadow:0 7px 22px rgba(0,115,33,.12);
 }
-.nav button{color:#356b3e;border-radius:15px 4px 15px 4px}
-.nav button:hover{background:#ffe6c5;color:#99500d}
+.nav button{
+ color:#17612a;
+ border-radius:4px 20px 4px 20px;
+}
+.nav button:hover{background:#d2ffd0;color:#07531d}
 .nav button.active{
- background:linear-gradient(135deg,#ff9b27,#e96b12);
- color:#fff;
- border-radius:18px 5px 18px 5px;
- box-shadow:0 5px 13px rgba(171,83,12,.26);
+ position:relative;
+ overflow:hidden;
+ border-radius:4px 26px 4px 26px;
+ background:linear-gradient(145deg,#d4ff9a 0%,#8bf65b 26%,#3bdc45 60%,#0ba632 100%);
+ color:#064b1b;
+ text-shadow:0 1px 0 rgba(255,255,255,.5);
+ box-shadow:inset 0 2px 3px rgba(255,255,255,.72),0 5px 13px rgba(0,105,32,.24);
 }
-button.danger{border-radius:18px 5px 18px 5px}
+button.danger{border-radius:4px 22px 4px 22px}
 input:focus,select:focus,textarea:focus{
- outline:3px solid rgba(242,133,31,.22);
- border-color:#e99a43;
+ outline:3px solid rgba(56,217,77,.25);
+ border-color:#35c64d;
 }
-@media(max-width:560px){body{background-attachment:scroll;background-position:center top}}
-
+.card,.panel{
+ border-color:rgba(135,218,145,.9);
+ box-shadow:0 9px 26px rgba(0,105,32,.12);
+}
+@media(max-width:560px){
+ body{background-attachment:scroll;background-position:center top}
+}
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
