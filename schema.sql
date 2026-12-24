@@ -9,6 +9,19 @@ CREATE TABLE IF NOT EXISTS apartments(
  active BOOLEAN NOT NULL DEFAULT TRUE,deleted_at TIMESTAMPTZ,created_at TIMESTAMPTZ DEFAULT NOW(),UNIQUE(block_id,flat_no)
 );
 ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor_label TEXT;
+CREATE TABLE IF NOT EXISTS planned_cash_items(
+ id BIGSERIAL PRIMARY KEY,
+ period DATE NOT NULL,
+ kind TEXT NOT NULL DEFAULT 'expense' CHECK(kind IN('income','expense')),
+ category TEXT NOT NULL,
+ title TEXT NOT NULL,
+ description TEXT,
+ amount NUMERIC(12,2) NOT NULL CHECK(amount>=0),
+ payment_method TEXT,
+ source TEXT,
+ import_key TEXT UNIQUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE TABLE IF NOT EXISTS transactions(
  id BIGSERIAL PRIMARY KEY,apartment_id BIGINT REFERENCES apartments(id),
  kind TEXT NOT NULL CHECK(kind IN('income','expense')),category TEXT NOT NULL,description TEXT,
