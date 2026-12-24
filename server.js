@@ -345,7 +345,7 @@ async function importResidentDirectoryOnce(){
  }finally{client.release()}
 }
 async function importIncomeExpenseWorkbookOnce(){
- const raw=process.env.GP_INCOME_EXPENSE_JSON;
+ const raw=[process.env.GP_INCOME_EXPENSE_JSON_1,process.env.GP_INCOME_EXPENSE_JSON_2,process.env.GP_INCOME_EXPENSE_JSON_3,process.env.GP_INCOME_EXPENSE_JSON_4,process.env.GP_INCOME_EXPENSE_JSON_5,process.env.GP_INCOME_EXPENSE_JSON_6,process.env.GP_INCOME_EXPENSE_JSON_7,process.env.GP_INCOME_EXPENSE_JSON_8].join("");
  if(!raw)return;
  const payload=JSON.parse(require("zlib").gunzipSync(Buffer.from(raw,"base64")).toString("utf8"));
  const actuals=payload.actuals||[],plans=payload.plans||[];
