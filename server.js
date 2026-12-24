@@ -184,6 +184,7 @@ app.post("/api/dues/payments/bulk",auth,writer,async(req,res)=>{
 app.get("/api/dues/payments",auth,async(req,res)=>res.json((await db.query("SELECT p.*,b.name block_name,a.flat_no FROM dues_payments p JOIN apartments a ON a.id=p.apartment_id JOIN blocks b ON b.id=a.block_id ORDER BY p.payment_date DESC,p.id DESC LIMIT 200")).rows));
 app.get("/api/cash",auth,async(req,res)=>res.json((await db.query("SELECT t.*,a.flat_no,b.name block_name,u.username FROM transactions t LEFT JOIN apartments a ON a.id=t.apartment_id LEFT JOIN blocks b ON b.id=a.block_id LEFT JOIN app_users u ON u.id=t.created_by ORDER BY t.transaction_date DESC,t.id DESC LIMIT 300")).rows));
 app.post("/api/cash",auth,writer,async(req,res)=>{const x=req.body;if(!["income","expense"].includes(x.kind)||!clean(x.category)||num(x.amount)<=0)return res.status(400).json({error:"İşlem türü, kategori ve pozitif tutar gerekli."});const q=await db.query("INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.kind,clean(x.category),clean(x.description)||null,num(x.amount),validDate(x.transaction_date)?x.transaction_date:new Date().toISOString().slice(0,10),req.user.id]);await log(req.user.id,"CREATE","cash",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])});
+app.get("/api/planned-cash",auth,async(req,res)=>res.json((await db.query("SELECT * FROM planned_cash_items ORDER BY period,category,title")).rows));
 app.get("/api/assets",auth,async(req,res)=>res.json((await db.query("SELECT * FROM fixed_assets ORDER BY status,name")).rows));
 app.post("/api/assets",auth,writer,async(req,res)=>{const x=req.body;if(!clean(x.name))return res.status(400).json({error:"Demirbaş adı gerekli."});const q=await db.query("INSERT INTO fixed_assets(name,category,quantity,unit,unit_cost,purchase_date,location,asset_condition,status,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",[clean(x.name),clean(x.category)||null,num(x.quantity)||1,clean(x.unit)||"Adet",num(x.unit_cost),validDate(x.purchase_date)?x.purchase_date:null,clean(x.location)||null,clean(x.asset_condition)||"İyi",clean(x.status)||"Aktif",clean(x.notes)||null]);await log(req.user.id,"CREATE","asset",q.rows[0].id);res.status(201).json(q.rows[0])});
 app.put("/api/assets/:id",auth,writer,async(req,res)=>{const x=req.body,q=await db.query("UPDATE fixed_assets SET name=$1,category=$2,quantity=$3,unit=$4,unit_cost=$5,purchase_date=$6,location=$7,asset_condition=$8,status=$9,notes=$10 WHERE id=$11 RETURNING *",[clean(x.name),clean(x.category)||null,num(x.quantity)||1,clean(x.unit)||"Adet",num(x.unit_cost),validDate(x.purchase_date)?x.purchase_date:null,clean(x.location)||null,clean(x.asset_condition)||"İyi",clean(x.status)||"Aktif",clean(x.notes)||null,req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Demirbaş bulunamadı."});await log(req.user.id,"UPDATE","asset",req.params.id);res.json(q.rows[0])});
@@ -343,10 +344,56 @@ async function importResidentDirectoryOnce(){
   throw e;
  }finally{client.release()}
 }
+async function importIncomeExpenseWorkbookOnce(){
+ const raw=process.env.GP_INCOME_EXPENSE_JSON;
+ if(!raw)return;
+ const payload=JSON.parse(require("zlib").gunzipSync(Buffer.from(raw,"base64")).toString("utf8"));
+ const actuals=payload.actuals||[],plans=payload.plans||[];
+ if(actuals.length!==77||plans.length!==48)throw new Error("Gelir-gider Excel içe aktarma doğrulaması başarısız.");
+ const actualTotal=actuals.reduce((s,x)=>s+Number(x.amount||0),0);
+ const planTotal=plans.reduce((s,x)=>s+Number(x.amount||0),0);
+ if(Math.abs(actualTotal-547584.96)>0.01||Math.abs(planTotal-804000)>0.01)throw new Error("Gelir-gider Excel toplam kontrolü başarısız.");
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='INCOME_EXPENSE_IMPORT_20261224' LIMIT 1");
+  if(marker.rowCount){await client.query("COMMIT");return;}
+  let insertedActual=0,insertedPlans=0;
+  for(const item of actuals){
+   const exists=await client.query(
+    "SELECT 1 FROM transactions WHERE kind='expense' AND transaction_date=$1::date AND category=$2 AND description=$3 AND amount=$4 LIMIT 1",
+    [item.date,item.category,item.description,item.amount]
+   );
+   if(exists.rowCount)continue;
+   await client.query(
+    "INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES('expense',$1,$2,$3,$4,NULL)",
+    [item.category,item.description,item.amount,item.date]
+   );
+   insertedActual++;
+  }
+  for(const item of plans){
+   const q=await client.query(
+    "INSERT INTO planned_cash_items(period,kind,category,title,description,amount,payment_method,source,import_key) VALUES($1,'expense',$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(import_key) DO NOTHING RETURNING id",
+    [item.period,item.category,item.title,item.description,item.amount,item.method,"AYLIK GELİR-GİDER TABLOSU.xlsx",item.import_key]
+   );
+   if(q.rowCount)insertedPlans++;
+  }
+  await client.query(
+   "INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'INCOME_EXPENSE_IMPORT_20261224','cash',NULL,$1)",
+   [{actual_count:insertedActual,actual_total:actualTotal,planned_count:insertedPlans,planned_total:planTotal,source:"AYLIK GELİR-GİDER TABLOSU.xlsx"}]
+  );
+  await client.query("COMMIT");
+  console.log("Gelir-gider Excel aktarıldı:",insertedActual,"gerçekleşmiş gider,",insertedPlans,"planlanan gider.");
+ }catch(e){
+  await client.query("ROLLBACK");
+  throw e;
+ }finally{client.release()}
+}
 (async()=>{
  await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));
  const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);
  await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);
  await importResidentDirectoryOnce();
+ await importIncomeExpenseWorkbookOnce();
  app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"));
 })().catch(e=>{console.error(e);process.exit(1)});
