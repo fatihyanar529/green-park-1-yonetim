@@ -524,7 +524,18 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 <section id="page-employees" class="page hidden"><div class="panel"><h2>Personel kaydı</h2><p id="employeePermissionMessage" class="message hidden">Personel bilgilerini değiştirmek için Yönetici, Yönetici yardımcısı veya Personel yazma yetkisi gerekir. Hesabınızın yetkisini yönetici Kullanıcılar bölümünden değiştirebilir.</p><form id="employeeForm"><input type="hidden" name="id"><div class="formgrid"><div class="field"><label>Ad soyad</label><input name="full_name" required></div><div class="field"><label>Görevi</label><input name="job_title" placeholder="Kapıcı, temizlik, güvenlik"></div><div class="field"><label>Telefon</label><input name="phone"></div><div class="field"><label>Aylık ücret (₺)</label><input name="monthly_salary" type="number" min="0" step=".01"></div><div class="field"><label>İşe başlama</label><input name="start_date" type="date"></div><div class="field"><label>Not</label><input name="notes"></div></div><div class="toolbar"><button data-write>Personeli kaydet</button><button type="button" class="secondary" id="employeeReset">Temizle</button></div></form></div>
 <div class="panel"><h2>Personel listesi</h2><div class="tablewrap"><table><thead><tr><th>Ad soyad</th><th>Görev</th><th>Telefon</th><th>Aylık ücret</th><th>İşe başlama</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="employeeRows"></tbody></table></div></div></section>
 <section id="page-users" class="page hidden"><div class="panel"><h2>Yeni kullanıcı ekle</h2><form id="userForm"><div class="formgrid"><div class="field"><label>Kullanıcı adı</label><input name="username" minlength="3" required></div><div class="field"><label>Geçici parola (en az 10 karakter)</label><input name="password" type="password" minlength="10" required></div><div class="field"><label>Yetki</label><select name="role"><option value="manager">Yönetici yardımcısı</option><option value="staff">Personel</option><option value="viewer">Sadece görüntüleme</option><option value="admin">Yönetici</option></select></div></div><button>Kullanıcı oluştur</button></form><p class="muted small">Parolayı kullanıcıya güvenli yoldan iletin; ilk girişten sonra değiştirmesini isteyin.</p></div>
-<div class="panel"><h2>Kullanıcılar</h2><div class="tablewrap"><table><thead><tr><th>Kullanıcı</th><th>Yetki</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="userRows"></tbody></table></div></div></section>
+<div class="panel hidden" id="userEditPanel">
+ <div class="panelhead"><h2>Kullanıcı bilgilerini düzenle</h2><span class="badge gold">Düzenleme modu</span></div>
+ <form id="userEditForm">
+  <input type="hidden" name="id">
+  <div class="formgrid two">
+   <div class="field"><label>Kullanıcı adı</label><input name="username" minlength="3" maxlength="60" required></div>
+   <div class="field"><label>Yetki</label><select name="role"><option value="admin">Yönetici</option><option value="manager">Yönetici yardımcısı</option><option value="staff">Personel</option><option value="viewer">Sadece görüntüleme</option></select></div>
+  </div>
+  <div class="toolbar"><button type="submit">Değişiklikleri kaydet</button><button type="button" class="secondary" id="userEditCancel">Vazgeç</button></div>
+ </form>
+</div>
+<div class="panel"><div class="panelhead"><h2>Kullanıcılar</h2><span class="muted small">Kullanıcı adı, yetki, durum ve hesap işlemleri</span></div><div class="tablewrap"><table><thead><tr><th>Kullanıcı</th><th>Yetki</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="userRows"></tbody></table></div></div></section>
 <section id="page-profile" class="page hidden"><div class="panel" style="max-width:650px"><h2>Kendi parolanı değiştir</h2><form id="passwordForm"><div class="formgrid two"><div class="field"><label>Mevcut parola</label><input name="currentPassword" type="password" required></div><div class="field"><label>Yeni parola (en az 10 karakter)</label><input name="newPassword" type="password" minlength="10" required></div></div><button>Parolayı değiştir</button></form><div id="profileMsg"></div></div></section>
 </div>
 </div>
@@ -848,11 +859,73 @@ window.editEmployee=id=>{const x=employees.find(item=>Number(item.id)===Number(i
 $("employeeReset").onclick=()=>{$("employeeForm").reset();$("employeeForm").elements.id.value="";$("employeeForm").querySelector('button[data-write]').textContent="Personeli kaydet"};$("employeeForm").onsubmit=async e=>{e.preventDefault();if(!["admin","manager","staff"].includes(me?.role))return toast("Personel düzenleme için yazma yetkisi gerekli.",true);try{const x=formData(e.target),id=String(x.id||"").trim();delete x.id;x.monthly_salary=Number(x.monthly_salary||0);await api("/employees"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(x)});e.target.reset();e.target.elements.id.value="";e.target.querySelector('button[data-write]').textContent="Personeli kaydet";toast(id?"Personel bilgileri güncellendi.":"Personel kaydedildi.");await loadEmployees();await loadAll()}catch(z){toast(z.message,true)}};
 window.archiveEmployee=async id=>{if(!confirm("Personel pasife alınsın mı?"))return;try{const d=await api("/employees/"+id,{method:"DELETE"});toast(d.message);await loadEmployees();await loadAll()}catch(e){toast(e.message,true)}};
 window.deleteEmployee=async id=>{const x=employees.find(item=>Number(item.id)===Number(id));if(!x)return toast("Personel kaydı bulunamadı. Listeyi yenileyip tekrar deneyin.",true);if(!confirm("\u201c"+x.full_name+"\u201d personel kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))return;try{const d=await api("/employees/"+id+"/permanent",{method:"DELETE"});toast(d.message);await loadEmployees();await loadAll()}catch(e){toast(e.message,true)}};
-async function loadUsers(){try{users=await api("/users");$("userRows").innerHTML=users.length?users.map(x=>'<tr><td>'+esc(x.username)+'</td><td><select id="role_'+x.id+'" '+(x.id===me.id?'disabled':'')+'><option value="admin" '+(x.role==="admin"?"selected":"")+'>Yönetici</option><option value="manager" '+(x.role==="manager"?"selected":"")+'>Yönetici yardımcısı</option><option value="staff" '+(x.role==="staff"?"selected":"")+'>Personel</option><option value="viewer" '+(x.role==="viewer"?"selected":"")+'>Görüntüleme</option></select></td><td><span class="badge '+(x.active?"":"off")+'">'+(x.active?"Aktif":"Pasif")+'</span></td><td><div class="actions"><button class="secondary" onclick="saveUser('+x.id+')">Yetki kaydet</button><button class="secondary" onclick="resetUserPassword('+x.id+')">Parola yenile</button>'+(x.id!==me.id?'<button class="danger" onclick="toggleUser('+x.id+','+(!x.active)+')">'+(x.active?"Pasife al":"Aktifleştir")+'</button>':'')+'</div></td></tr>').join(""):'<tr><td colspan="4" class="empty">Kullanıcı bulunmuyor.</td></tr>'}catch(e){toast(e.message,true)}}
-$("userForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);await api("/users",{method:"POST",body:JSON.stringify(x)});e.target.reset();toast("Kullanıcı oluşturuldu.");await loadUsers()}catch(z){toast(z.message,true)}};
-window.saveUser=async id=>{try{await api("/users/"+id,{method:"PUT",body:JSON.stringify({role:$("role_"+id).value})});toast("Kullanıcı yetkisi güncellendi.");await loadUsers()}catch(e){toast(e.message,true)}};
-window.toggleUser=async(id,active)=>{if(!confirm(active?"Kullanıcı aktifleştirilsin mi?":"Kullanıcı pasife alınsın mı?"))return;try{await api("/users/"+id,{method:"PUT",body:JSON.stringify({active})});toast("Kullanıcı durumu güncellendi.");await loadUsers()}catch(e){toast(e.message,true)}};
-window.resetUserPassword=async id=>{const p=prompt("Yeni geçici parola (en az 10 karakter):");if(p===null)return;if(p.length<10)return toast("Parola en az 10 karakter olmalı.",true);try{const d=await api("/users/"+id+"/reset-password",{method:"POST",body:JSON.stringify({password:p})});toast(d.message)}catch(e){toast(e.message,true)}};
+async function loadUsers(){
+ try{
+  users=await api("/users");
+  $("userRows").innerHTML=users.length?users.map(x=>{
+   const self=Number(x.id)===Number(me?.id);
+   const roleName=({admin:"Yönetici",manager:"Yönetici yardımcısı",staff:"Personel",viewer:"Sadece görüntüleme"})[x.role]||x.role;
+   return '<tr><td><b>'+esc(x.username)+'</b>'+(self?' <span class="badge">Siz</span>':'')+'</td><td>'+esc(roleName)+'</td><td><span class="badge '+(x.active?"":"off")+'">'+(x.active?"Aktif":"Pasif")+'</span></td><td><div class="actions">'+
+    (self?'<span class="muted small">Oturum hesabı</span>':'<button type="button" class="secondary" onclick="editUser('+Number(x.id)+')">Düzenle</button><button type="button" class="danger" onclick="deleteUser('+Number(x.id)+')">Sil</button>')+
+    '<button type="button" class="secondary" onclick="resetUserPassword('+Number(x.id)+')">Parola yenile</button>'+
+    (self?'': '<button type="button" class="secondary" onclick="toggleUser('+Number(x.id)+','+(!x.active)+')">'+(x.active?"Pasife al":"Aktifleştir")+'</button>')+
+    '</div></td></tr>';
+  }).join(""):'<tr><td colspan="4" class="empty">Kullanıcı bulunmuyor.</td></tr>';
+ }catch(e){toast(e.message,true)}
+}
+$("userForm").onsubmit=async e=>{
+ e.preventDefault();
+ try{
+  const x=formData(e.target);await api("/users",{method:"POST",body:JSON.stringify(x)});
+  e.target.reset();toast("Kullanıcı oluşturuldu.");await loadUsers();
+ }catch(z){toast(z.message,true)}
+};
+window.editUser=id=>{
+ const x=users.find(item=>Number(item.id)===Number(id));
+ if(!x)return toast("Kullanıcı kaydı bulunamadı.",true);
+ if(Number(id)===Number(me?.id))return toast("Oturum açtığınız kendi hesabınızı bu ekrandan düzenleyemezsiniz.",true);
+ const form=$("userEditForm");
+ form.elements.id.value=x.id;form.elements.username.value=x.username;form.elements.role.value=x.role;
+ $("userEditPanel").classList.remove("hidden");
+ $("userEditPanel").scrollIntoView({behavior:"smooth",block:"center"});
+ form.elements.username.focus();
+};
+$("userEditCancel").onclick=()=>{
+ $("userEditForm").reset();$("userEditForm").elements.id.value="";
+ $("userEditPanel").classList.add("hidden");
+};
+$("userEditForm").onsubmit=async e=>{
+ e.preventDefault();
+ const data=formData(e.target),id=Number(data.id);
+ if(!id)return toast("Düzenlenecek kullanıcı seçilmedi.",true);
+ delete data.id;
+ try{
+  await api("/users/"+id,{method:"PUT",body:JSON.stringify(data)});
+  $("userEditForm").reset();$("userEditPanel").classList.add("hidden");
+  toast("Kullanıcı bilgileri güncellendi.");await loadUsers();
+ }catch(err){toast(err.message,true)}
+};
+window.deleteUser=async id=>{
+ const x=users.find(item=>Number(item.id)===Number(id));
+ if(!x)return toast("Kullanıcı kaydı bulunamadı.",true);
+ if(Number(id)===Number(me?.id))return toast("Oturum açtığınız kendi hesabınızı silemezsiniz.",true);
+ if(!confirm('"'+x.username+'" kullanıcısı kalıcı olarak silinsin mi? Eski tahsilat, kasa ve işlem kayıtları korunacak; yalnızca kullanıcı hesabı kaldırılacak.'))return;
+ try{
+  const d=await api("/users/"+id,{method:"DELETE"});
+  toast(d.message);$("userEditPanel").classList.add("hidden");await loadUsers();
+ }catch(err){toast(err.message,true)}
+};
+window.toggleUser=async(id,active)=>{
+ if(!confirm(active?"Kullanıcı aktifleştirilsin mi?":"Kullanıcı pasife alınsın mı?"))return;
+ try{await api("/users/"+id,{method:"PUT",body:JSON.stringify({active})});toast("Kullanıcı durumu güncellendi.");await loadUsers()}
+ catch(e){toast(e.message,true)}
+};
+window.resetUserPassword=async id=>{
+ const p=prompt("Yeni geçici parola (en az 10 karakter):");
+ if(p===null)return;if(p.length<10)return toast("Parola en az 10 karakter olmalı.",true);
+ try{const d=await api("/users/"+id+"/reset-password",{method:"POST",body:JSON.stringify({password:p})});toast(d.message)}
+ catch(e){toast(e.message,true)}
+};
 $("passwordForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target),d=await api("/change-password",{method:"POST",body:JSON.stringify(x)});$("profileMsg").textContent=d.message;setTimeout(logout,1200)}catch(z){$("profileMsg").textContent=z.message;$("profileMsg").className="message error"}};
 if(token)start();
 </script></body></html>
