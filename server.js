@@ -68,12 +68,12 @@ async function calculateDuesSharing(client,period){
 }
 app.get("/api/dues-sharing",auth,async(req,res)=>{
  const period=req.query.period||new Date().toISOString().slice(0,7);
- if(!/^\\d{4}-\\d{2}$/.test(period))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(!/^\d{4}-\d{2}$/.test(period))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
  try{res.json(await calculateDuesSharing(db,period))}catch(e){console.error(e);res.status(500).json({error:"Aidat paylaşımı hesaplanamadı."})}
 });
 app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
  const period=req.body.period;
- if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
  const client=await db.connect();
  try{
   await client.query("BEGIN");
