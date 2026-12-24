@@ -48,7 +48,7 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 <section class="welcome"><img src="/green-park-logo.svg" alt="Green Park 1 Sitesi"><div><div class="eyebrow">GREEN PARK 1 SİTESİ · YÖNETİM PORTALI</div><h2>Yeşil bir yaşam, huzurlu bir yuva.</h2><p>Site yönetimi, aidat takibi ve ortak yaşam alanlarına ilişkin tüm işlemleriniz tek merkezde, güvenli ve düzenli.</p></div></section>
 <div class="topline"><div><h1 id="pageTitle">Genel Bakış</h1><div class="muted small" id="pageDesc">Green Park 1 Site Yönetimi</div></div><div class="inline"><span id="today" class="muted small"></span></div></div>
 <nav class="nav" id="nav">
-<button data-page="dashboard" class="active">Genel Bakış</button><button data-page="apartments">Daireler</button><button data-page="dues">Aidat</button><button data-page="cash">Kasa</button><button data-page="common">Ortak Gider</button><button data-page="assets">Demirbaş</button><button data-page="employees">Personel</button><button data-page="users" id="usersNav">Kullanıcılar</button><button data-page="profile">Parola</button>
+<button data-page="dashboard" class="active">Genel Bakış</button><button data-page="apartments">Daireler</button><button data-page="dues">Aidat</button><button data-page="dues-sharing">Aylık Paylaşım</button><button data-page="cash">Kasa</button><button data-page="common">Ortak Gider</button><button data-page="assets">Demirbaş</button><button data-page="employees">Personel</button><button data-page="users" id="usersNav">Kullanıcılar</button><button data-page="profile">Parola</button>
 </nav>
 <section id="page-dashboard" class="page">
 <div class="cards">
@@ -67,6 +67,25 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 <section id="page-dues" class="page hidden"><div class="panel"><div class="panelhead"><h2>Aidat takibi</h2><div class="inline"><input id="duesPeriod" type="month"><button data-write id="generateDues">Dönem aidatlarını oluştur</button></div></div><div id="duesSummary" class="muted small"></div><div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th>Ödenecek</th><th>Ödenen</th><th>Kalan</th><th>İşlem</th></tr></thead><tbody id="duesRows"></tbody></table></div></div>
 <div class="panel"><h2>Aidat tahsilatı gir</h2><form id="paymentForm"><div class="formgrid"><div class="field"><label>Daire</label><select name="apartment_id" id="payApartment" required></select></div><div class="field"><label>Dönem</label><input name="period" id="payPeriod" type="month" required></div><div class="field"><label>Tutar (₺)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Ödeme tarihi</label><input name="payment_date" type="date" id="payDate"></div><div class="field"><label>Ödeme yöntemi</label><select name="method"><option>Nakit</option><option>Banka</option><option>Havale / EFT</option><option>Kredi kartı</option></select></div><div class="field"><label>Not</label><input name="notes" placeholder="Açıklama"></div></div><button data-write>Tahsilatı kaydet</button></form></div>
 <div class="panel"><h2>Son tahsilatlar</h2><div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Daire</th><th>Tutar</th><th>Yöntem</th><th>Not</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
+<section id="page-dues-sharing" class="page hidden">
+<div class="panel">
+ <div class="panelhead"><div><h2>Aylık aidat paylaşımı</h2><div class="muted small">Seçilen ayın kasa giderlerini aktif dairelere eşit paylaştırır.</div></div><div class="inline"><input id="sharingPeriod" type="month"><button class="secondary" id="refreshSharing">Hesapla</button></div></div>
+ <div class="cards">
+  <div class="card"><div class="metric-label">Aylık toplam gider</div><div class="metric" id="shareTotal">—</div><div class="metric-note">Kasa ve ortak gider kayıtlarından</div></div>
+  <div class="card"><div class="metric-label">Paylaşılacak daire</div><div class="metric" id="shareCount">—</div><div class="metric-note">Aktif daireler</div></div>
+  <div class="card"><div class="metric-label">Daire başı ortalama</div><div class="metric" id="shareAverage">—</div><div class="metric-note">Kuruş farkı dairelere dengeli dağıtılır</div></div>
+ </div>
+ <div id="sharingStatus" class="message">Hesaplanıyor…</div>
+ <div class="toolbar"><button data-write id="applySharing">Paylaşımı kaydet ve aidatlara aktar</button></div>
+ <p class="muted small">Hesaplamaya seçilen ayda Kasa veya Ortak Gider bölümüne kaydedilmiş tüm gider hareketleri dahil edilir. Paylaşımı uyguladığınızda dairelerin o aya ait aidat borçları güncellenir. Önceden tahsil edilmiş tutarlar korunur.</p>
+</div>
+<div class="panel"><div class="panelhead"><h2>Gider dökümü</h2><span class="muted small" id="expenseCount">—</span></div>
+ <div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th class="right">Tutar</th></tr></thead><tbody id="sharingExpenseRows"></tbody></table></div>
+</div>
+<div class="panel"><div class="panelhead"><h2>Daire bazında paylaşım</h2><span class="muted small" id="sharingAppliedInfo"></span></div>
+ <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th class="right">Aylık pay</th><th class="right">Önceden tahsil</th><th class="right">Kalan</th></tr></thead><tbody id="sharingApartmentRows"></tbody></table></div>
+</div>
+</section>
 <section id="page-cash" class="page hidden"><div class="panel"><h2>Kasa hareketi ekle</h2><form id="cashForm"><div class="formgrid"><div class="field"><label>İşlem</label><select name="kind"><option value="income">Gelir</option><option value="expense">Gider</option></select></div><div class="field"><label>Kategori</label><select name="category"><option>Aidat dışı gelir</option><option>Ortak gider</option><option>Personel ödemesi</option><option>Bakım / onarım</option><option>Elektrik</option><option>Su</option><option>Asansör</option><option>Diğer</option></select></div><div class="field"><label>Tutar (₺)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Tarih</label><input name="transaction_date" type="date" id="cashDate"></div><div class="field" style="grid-column:span 2"><label>Açıklama</label><input name="description" placeholder="İşlem açıklaması"></div></div><button data-write>Kasaya kaydet</button></form></div>
 <div class="panel"><div class="panelhead"><h2>Kasa defteri</h2><button class="secondary" id="refreshCash">Yenile</button></div><div id="cashTotals" class="muted small"></div><div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th class="right">Tutar</th></tr></thead><tbody id="cashRows"></tbody></table></div></div></section>
 <section id="page-common" class="page hidden"><div class="panel"><h2>Ortak gider kaydı</h2><p class="muted small">Buraya girilen ortak gider aynı anda kasa defterine gider olarak kaydedilir.</p><form id="commonForm"><div class="formgrid"><div class="field"><label>Gider adı</label><input name="title" placeholder="Örn. Asansör bakımı" required></div><div class="field"><label>Kategori</label><select name="category"><option>Personel</option><option>Elektrik</option><option>Su</option><option>Asansör</option><option>Temizlik</option><option>Bakım / onarım</option><option>Güvenlik</option><option>Bahçe</option><option>Sigorta</option><option>Diğer</option></select></div><div class="field"><label>Tutar (₺)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Tarih</label><input name="expense_date" id="commonDate" type="date"></div><div class="field"><label>Firma / Alıcı</label><input name="vendor"></div><div class="field"><label>Açıklama</label><input name="description"></div></div><button data-write>Ortak gideri kaydet</button></form></div>
@@ -84,7 +103,7 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 let token=localStorage.getItem("gp_token"),me=null,blocks=[],apartments=[],employees=[],assets=[],users=[],duesItems=[];
 const $=id=>document.getElementById(id),today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
 $("today").textContent=new Date().toLocaleDateString("tr-TR",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-["duesPeriod","payPeriod"].forEach(id=>$(id).value=month);["payDate","cashDate","commonDate"].forEach(id=>$(id).value=today);
+["duesPeriod","payPeriod","sharingPeriod"].forEach(id=>$(id).value=month);["payDate","cashDate","commonDate"].forEach(id=>$(id).value=today);
 $("payPeriod").value=month;
 const money=v=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(v||0));
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -98,8 +117,8 @@ function logout(){localStorage.removeItem("gp_token");token=null;location.reload
 $("logout").onclick=logout;
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/login",{method:"POST",body:JSON.stringify(formData(e.target))});token=d.token;me=d.user;localStorage.setItem("gp_token",token);showApp()}catch(x){$("loginError").textContent=x.message}};
 async function start(){try{const d=await api("/me");me=d.user;showApp()}catch{logout()}}
-const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
-function switchPage(page){if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
+const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],dues-sharing:["Aylık Aidat Paylaşımı","Aylık giderlerin dairelere dağıtımı"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
+function switchPage(page){if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="dues-sharing")loadDuesSharing();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)switchPage(b.dataset.page)};
 async function loadAll(){try{const [d,b,a]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments")]);blocks=b;apartments=a;
 $("mApartments").textContent=d.apartments.total;$("mActive").textContent=d.apartments.active;$("mBalance").textContent=money(d.balance);$("mOutstanding").textContent=money(d.outstanding);$("mIncome").textContent=money(d.income);$("mExpense").textContent=money(d.expense);$("mPeople").textContent=d.employees+" personel · "+Number(d.assets.count||0)+" demirbaş";
@@ -117,6 +136,38 @@ async function loadDues(){try{const p=$("duesPeriod").value||month;$("payPeriod"
 $("duesPeriod").onchange=loadDues;$("generateDues").onclick=async()=>{try{const d=await api("/dues/generate",{method:"POST",body:JSON.stringify({period:$("duesPeriod").value})});toast(d.message);await loadDues()}catch(e){toast(e.message,true)}};
 window.quickPay=(id,balance)=>{$("payApartment").value=id;$("payPeriod").value=$("duesPeriod").value;$("paymentForm").elements.amount.value=balance;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
 $("paymentForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.apartment_id=Number(x.apartment_id);x.amount=Number(x.amount);await api("/dues/payments",{method:"POST",body:JSON.stringify(x)});e.target.elements.amount.value="";e.target.elements.notes.value="";toast("Aidat tahsilatı kaydedildi ve kasaya işlendi.");await loadDues();await loadAll()}catch(z){toast(z.message,true)}};
+async function loadDuesSharing(){
+ try{
+  const period=$("sharingPeriod").value||month;
+  const d=await api("/dues-sharing?period="+encodeURIComponent(period));
+  $("shareTotal").textContent=money(d.total_expense);
+  $("shareCount").textContent=d.apartment_count;
+  $("shareAverage").textContent=d.apartment_count?money(Number(d.total_expense)/d.apartment_count):"—";
+  $("expenseCount").textContent=d.expenses.length+" gider kaydı";
+  $("sharingExpenseRows").innerHTML=d.expenses.length?d.expenses.map(x=>'<tr><td>'+esc(String(x.transaction_date).slice(0,10))+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.title)+'</td><td class="right">'+money(x.amount)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Bu ay için gider bulunamadı. Önce Kasa veya Ortak Gider bölümüne kayıt girin.</td></tr>';
+  $("sharingApartmentRows").innerHTML=d.items.length?d.items.map(x=>'<tr><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td class="right"><b>'+money(x.share_amount)+'</b></td><td class="right">'+money(x.paid)+'</td><td class="right">'+money(Number(x.share_amount)-Number(x.paid))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">Aktif daire bulunamadı.</td></tr>';
+  if(d.latest_distribution){
+   $("sharingAppliedInfo").textContent="Son uygulama: "+new Date(d.latest_distribution.created_at).toLocaleString("tr-TR")+" · "+money(d.latest_distribution.total_expense);
+  }else $("sharingAppliedInfo").textContent="Bu ay için henüz paylaşım uygulanmadı.";
+  const blocked=d.blocked_items||[];
+  let msg="Hesaplama hazır. Tutarlar aktif dairelere eşit olarak dağıtılacak.";
+  let bad=false;
+  if(Number(d.total_expense)<=0){msg="Bu ay için gider kaydı yok. Önce giderleri kaydedin.";bad=true;}
+  else if(!d.apartment_count){msg="Paylaşım için aktif daire bulunamadı.";bad=true;}
+  else if(!d.can_apply){const x=blocked[0];msg=x?x.block_name+" Blok "+x.flat_no+" numaralı dairede önceden tahsil edilen tutar hesaplanan paydan yüksek. Bu paylaşım mevcut tahsilatı azaltacağı için uygulanamaz.":"Paylaşım uygulanamıyor; mevcut tahsilatları kontrol edin.";bad=true;}
+  $("sharingStatus").textContent=msg;$("sharingStatus").className="message"+(bad?" error":"");
+  $("applySharing").disabled=!d.can_apply||!["admin","manager","staff"].includes(me.role);
+ }catch(e){$("sharingStatus").textContent=e.message;$("sharingStatus").className="message error";$("applySharing").disabled=true}
+}
+$("refreshSharing").onclick=loadDuesSharing;
+$("sharingPeriod").onchange=loadDuesSharing;
+$("applySharing").onclick=async()=>{
+ const period=$("sharingPeriod").value||month;
+ if(!confirm(period+" dönemi giderleri dairelere paylaştırılsın ve aidat borçlarına aktarılsın mı?"))return;
+ $("applySharing").disabled=true;
+ try{const d=await api("/dues-sharing/apply",{method:"POST",body:JSON.stringify({period})});toast(d.message);await loadDuesSharing();await loadDues();await loadAll()}
+ catch(e){toast(e.message,true);await loadDuesSharing()}
+};
 async function loadCash(){try{const rows=await api("/cash");const inc=rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),out=rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0);$("cashTotals").textContent="Listelenen hareketler · Gelir: "+money(inc)+" · Gider: "+money(out)+" · Net: "+money(inc-out);$("cashRows").innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.transaction_date?.slice(0,10))+'</td><td><span class="badge '+(x.kind==="expense"?"off":"")+'">'+(x.kind==="income"?"Gelir":"Gider")+'</span></td><td>'+esc(x.category)+'</td><td>'+esc(x.description)+'</td><td class="right">'+(x.kind==="expense"?"− ":"+ ")+money(x.amount)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Kasa hareketi bulunmuyor.</td></tr>'}catch(e){toast(e.message,true)}}
 $("refreshCash").onclick=loadCash;$("cashForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.amount=Number(x.amount);await api("/cash",{method:"POST",body:JSON.stringify(x)});e.target.reset();$("cashDate").value=today;toast("Kasa hareketi kaydedildi.");await loadCash();await loadAll()}catch(z){toast(z.message,true)}};
 async function loadCommon(){try{const rows=await api("/common-expenses");$("commonRows").innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.expense_date?.slice(0,10))+'</td><td>'+esc(x.title)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.vendor)+'</td><td class="right">'+money(x.amount)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Ortak gider kaydı bulunmuyor.</td></tr>'}catch(e){toast(e.message,true)}}
