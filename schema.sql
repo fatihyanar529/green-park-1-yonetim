@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS apartments(
  owner_name TEXT,tenant_name TEXT,phone TEXT,monthly_dues NUMERIC(12,2) NOT NULL DEFAULT 0,
  active BOOLEAN NOT NULL DEFAULT TRUE,deleted_at TIMESTAMPTZ,created_at TIMESTAMPTZ DEFAULT NOW(),UNIQUE(block_id,flat_no)
 );
+ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor_label TEXT;
 CREATE TABLE IF NOT EXISTS transactions(
  id BIGSERIAL PRIMARY KEY,apartment_id BIGINT REFERENCES apartments(id),
  kind TEXT NOT NULL CHECK(kind IN('income','expense')),category TEXT NOT NULL,description TEXT,
