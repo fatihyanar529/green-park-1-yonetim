@@ -30,6 +30,57 @@ app.delete("/api/employees/:id",auth,writer,async(req,res)=>{await db.query("UPD
 app.get("/api/dues",auth,async(req,res)=>{const period=/^\d{4}-\d{2}$/.test(req.query.period||"")?req.query.period:new Date().toISOString().slice(0,7);const q=await db.query("SELECT c.id,c.apartment_id,c.period,c.amount,b.name block_name,a.flat_no,a.owner_name,a.tenant_name,COALESCE(p.paid,0) paid,c.amount-COALESCE(p.paid,0) balance FROM dues_charges c JOIN apartments a ON a.id=c.apartment_id JOIN blocks b ON b.id=a.block_id LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id)p ON p.charge_id=c.id WHERE to_char(c.period,'YYYY-MM')=$1 ORDER BY b.name,a.flat_no",[period]);res.json({period,items:q.rows})});
 app.post("/api/dues/generate",auth,writer,async(req,res)=>{const period=req.body.period;if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});const q=await db.query("INSERT INTO dues_charges(apartment_id,period,amount,description) SELECT id,($1||'-01')::date,monthly_dues,'Aylık aidat' FROM apartments WHERE active=true AND deleted_at IS NULL AND monthly_dues>0 ON CONFLICT(apartment_id,period) DO NOTHING RETURNING id",[period]);await log(req.user.id,"GENERATE","dues",null,{period,count:q.rowCount});res.json({message:q.rowCount+" daire için aidat oluşturuldu.",created:q.rowCount})});
 app.post("/api/dues/payments",auth,writer,async(req,res)=>{const x=req.body,amount=num(x.amount);if(amount<=0||!x.apartment_id||!/^\d{4}-\d{2}$/.test(x.period||""))return res.status(400).json({error:"Daire, dönem ve pozitif ödeme tutarı gerekli."});const c=await db.connect();try{await c.query("BEGIN");let q=await c.query("SELECT id,amount FROM dues_charges WHERE apartment_id=$1 AND to_char(period,'YYYY-MM')=$2 FOR UPDATE",[x.apartment_id,x.period]);if(!q.rowCount){const a=await c.query("SELECT monthly_dues FROM apartments WHERE id=$1 AND active=true",[x.apartment_id]);if(!a.rowCount)throw Error("Aktif daire bulunamadı.");q=await c.query("INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,($2||'-01')::date,$3,'Aylık aidat') RETURNING id,amount",[x.apartment_id,x.period,a.rows[0].monthly_dues]);}const paid=await c.query("SELECT COALESCE(SUM(amount),0) amount FROM dues_payments WHERE charge_id=$1",[q.rows[0].id]);const balance=num(q.rows[0].amount)-num(paid.rows[0].amount);if(amount>balance+0.005)throw Error("Ödeme kalan borçtan fazla olamaz. Kalan: "+balance.toFixed(2));const tx=await c.query("INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Tahsilatı',$2,$3,$4,$5) RETURNING id",[x.apartment_id,"Aidat tahsilatı "+x.period,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),req.user.id]);const p=await c.query("INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[q.rows[0].id,x.apartment_id,amount,validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10),clean(x.method)||"Nakit",clean(x.notes)||null,tx.rows[0].id,req.user.id]);await c.query("COMMIT");await log(req.user.id,"CREATE","dues_payment",p.rows[0].id,{amount,period:x.period});res.status(201).json(p.rows[0])}catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message||"Tahsilat kaydedilemedi."})}finally{c.release()}});
+
+app.post("/api/dues/payments/bulk",auth,writer,async(req,res)=>{
+ const x=req.body||{},period=x.period,entries=Array.isArray(x.entries)?x.entries:[];
+ if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Dönem YYYY-AA biçiminde olmalı."});
+ if(!entries.length)return res.status(400).json({error:"En az bir daire seçmelisiniz."});
+ if(entries.length>100)return res.status(400).json({error:"Tek seferde en fazla 100 daire tahsilatı yapılabilir."});
+ const normalized=entries.map(e=>({apartment_id:Number(e.apartment_id),amount:Number(e.amount)}));
+ if(normalized.some(e=>!Number.isInteger(e.apartment_id)||e.apartment_id<=0||!Number.isFinite(e.amount)||e.amount<=0))return res.status(400).json({error:"Seçilen her daire için geçerli ve sıfırdan büyük tutar girin."});
+ if(new Set(normalized.map(e=>e.apartment_id)).size!==normalized.length)return res.status(400).json({error:"Aynı daire birden fazla kez seçilmiş."});
+ const paymentDate=validDate(x.payment_date)?x.payment_date:new Date().toISOString().slice(0,10);
+ const method=clean(x.method)||"Nakit",notes=clean(x.notes)||null;
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const saved=[];
+  for(const entry of normalized){
+   let charge=await client.query(
+    "SELECT id,amount FROM dues_charges WHERE apartment_id=$1 AND to_char(period,'YYYY-MM')=$2 FOR UPDATE",
+    [entry.apartment_id,period]
+   );
+   if(!charge.rowCount){
+    const apt=await client.query("SELECT monthly_dues FROM apartments WHERE id=$1 AND active=true AND deleted_at IS NULL FOR UPDATE",[entry.apartment_id]);
+    if(!apt.rowCount)throw Error("Seçilen dairelerden biri aktif değil veya bulunamadı.");
+    const monthly=Number(apt.rows[0].monthly_dues||0);
+    if(monthly<=0)throw Error("Seçilen dairelerden birinin aylık aidatı tanımlı değil. Önce Daireler bölümünden aidat tutarını girin.");
+    charge=await client.query(
+     "INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,($2||'-01')::date,$3,'Aylık aidat') RETURNING id,amount",
+     [entry.apartment_id,period,monthly]
+    );
+   }
+   const paid=await client.query("SELECT COALESCE(SUM(amount),0) amount FROM dues_payments WHERE charge_id=$1",[charge.rows[0].id]);
+   const remaining=Math.round((Number(charge.rows[0].amount)-Number(paid.rows[0].amount))*100)/100;
+   if(entry.amount>remaining+0.005)throw Error("Daire ID "+entry.apartment_id+" için girilen tutar kalan borçtan yüksek. Kalan: "+remaining.toFixed(2)+" TL. Hiçbir tahsilat kaydedilmedi.");
+   const tx=await client.query(
+    "INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Tahsilatı',$2,$3,$4,$5) RETURNING id",
+    [entry.apartment_id,"Toplu aidat tahsilatı "+period,entry.amount,paymentDate,req.user.id]
+   );
+   const payment=await client.query(
+    "INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,apartment_id,amount",
+    [charge.rows[0].id,entry.apartment_id,entry.amount,paymentDate,method,notes,tx.rows[0].id,req.user.id]
+   );
+   saved.push(payment.rows[0]);
+  }
+  await client.query("COMMIT");
+  await log(req.user.id,"BULK_CREATE","dues_payment",null,{period,count:saved.length,total:saved.reduce((s,p)=>s+Number(p.amount),0)});
+  res.status(201).json({message:saved.length+" daire için toplam "+saved.reduce((s,p)=>s+Number(p.amount),0).toFixed(2)+" TL tahsilat kaydedildi.",count:saved.length,total:saved.reduce((s,p)=>s+Number(p.amount),0)});
+ }catch(e){
+  await client.query("ROLLBACK");
+  res.status(400).json({error:e.message||"Toplu tahsilat kaydedilemedi."});
+ }finally{client.release()}
+});
 app.get("/api/dues/payments",auth,async(req,res)=>res.json((await db.query("SELECT p.*,b.name block_name,a.flat_no FROM dues_payments p JOIN apartments a ON a.id=p.apartment_id JOIN blocks b ON b.id=a.block_id ORDER BY p.payment_date DESC,p.id DESC LIMIT 200")).rows));
 app.get("/api/cash",auth,async(req,res)=>res.json((await db.query("SELECT t.*,a.flat_no,b.name block_name,u.username FROM transactions t LEFT JOIN apartments a ON a.id=t.apartment_id LEFT JOIN blocks b ON b.id=a.block_id LEFT JOIN app_users u ON u.id=t.created_by ORDER BY t.transaction_date DESC,t.id DESC LIMIT 300")).rows));
 app.post("/api/cash",auth,writer,async(req,res)=>{const x=req.body;if(!["income","expense"].includes(x.kind)||!clean(x.category)||num(x.amount)<=0)return res.status(400).json({error:"İşlem türü, kategori ve pozitif tutar gerekli."});const q=await db.query("INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.kind,clean(x.category),clean(x.description)||null,num(x.amount),validDate(x.transaction_date)?x.transaction_date:new Date().toISOString().slice(0,10),req.user.id]);await log(req.user.id,"CREATE","cash",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])});
