@@ -309,7 +309,7 @@ app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
 async function importResidentDirectoryOnce(){
  const raw=process.env.GP_RESIDENT_ROSTER_JSON;
  if(!raw)return;
- const entries=JSON.parse(raw);
+ const entries=JSON.parse(require("zlib").gunzipSync(Buffer.from(raw,"base64")).toString("utf8"));
  if(!Array.isArray(entries)||entries.length!==60)throw new Error("Sakin rehberi doğrulaması başarısız: 60 kayıt bekleniyor.");
  const client=await db.connect();
  try{
