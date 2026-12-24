@@ -59,7 +59,18 @@ app.get("/api/dashboard/charts",auth,async(req,res)=>{
 });
 app.get("/api/blocks",auth,async(req,res)=>res.json((await db.query("SELECT * FROM blocks ORDER BY name")).rows));
 app.get("/api/apartments",auth,async(req,res)=>res.json((await db.query("SELECT a.*,b.name block_name FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.deleted_at IS NULL ORDER BY b.name,a.flat_no")).rows));
-app.post("/api/apartments",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("INSERT INTO apartments(block_id,flat_no,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]);await log(req.user.id,"CREATE","apartment",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])}catch(e){res.status(400).json({error:"Daire eklenemedi; blok/daire numarası dolu olabilir."})}});
+app.post("/api/apartments",auth,writer,async(req,res)=>{
+ try{
+  const x=req.body;
+  const q=await db.query(
+   "INSERT INTO apartments(block_id,flat_no,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(block_id,flat_no) DO UPDATE SET owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
+   [x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]
+  );
+  if(!q.rowCount)return res.status(409).json({error:"Bu blok ve daire numarası zaten aktif listede bulunuyor."});
+  await log(req.user.id,"UPSERT","apartment",q.rows[0].id,q.rows[0]);
+  res.status(201).json(q.rows[0]);
+ }catch(e){res.status(400).json({error:"Daire eklenemedi; blok ve daire numarasını kontrol edin."})}
+});
 app.put("/api/apartments/:id",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,owner_name=$3,tenant_name=$4,phone=$5,monthly_dues=$6 WHERE id=$7 AND deleted_at IS NULL RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues),req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Daire güncellenemedi."})}});
 app.post("/api/apartments/archive-all",auth,admin,async(req,res)=>{
  const client=await db.connect();
