@@ -66,6 +66,25 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik</th><th>Kiracı</th><th>Aylık aidat</th><th>İşlem</th></tr></thead><tbody id="aptRows"></tbody></table></div></div></section>
 <section id="page-dues" class="page hidden"><div class="panel"><div class="panelhead"><h2>Aidat takibi</h2><div class="inline"><input id="duesPeriod" type="month"><button data-write id="generateDues">Dönem aidatlarını oluştur</button></div></div><div id="duesSummary" class="muted small"></div><div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th>Ödenecek</th><th>Ödenen</th><th>Kalan</th><th>İşlem</th></tr></thead><tbody id="duesRows"></tbody></table></div></div>
 <div class="panel"><h2>Aidat tahsilatı gir</h2><form id="paymentForm"><div class="formgrid"><div class="field"><label>Daire</label><select name="apartment_id" id="payApartment" required></select></div><div class="field"><label>Dönem</label><input name="period" id="payPeriod" type="month" required></div><div class="field"><label>Tutar (₺)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Ödeme tarihi</label><input name="payment_date" type="date" id="payDate"></div><div class="field"><label>Ödeme yöntemi</label><select name="method"><option>Nakit</option><option>Banka</option><option>Havale / EFT</option><option>Kredi kartı</option></select></div><div class="field"><label>Not</label><input name="notes" placeholder="Açıklama"></div></div><button data-write>Tahsilatı kaydet</button></form></div>
+<div class="panel" id="bulkPaymentPanel">
+ <div class="panelhead"><div><h2>Çoklu aidat tahsilatı</h2><div class="muted small">Birden fazla dairenin ödemesini tek işlemde kaydedin; her daire için tutarı ayrı belirleyin.</div></div><span class="badge gold" id="bulkSelectionSummary">0 daire seçildi</span></div>
+ <div class="toolbar">
+  <select id="bulkBlockFilter"><option value="">Tüm bloklar</option></select>
+  <input id="bulkSearch" placeholder="Daire / malik / kiracı ara">
+  <button type="button" class="secondary" id="bulkSelectAll">Görünenleri seç</button>
+  <button type="button" class="secondary" id="bulkFillRemaining">Kalan borçları doldur</button>
+  <button type="button" class="secondary" id="bulkClear">Seçimi temizle</button>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="bulkMaster" aria-label="Görünenlerin tümünü seç"></th><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th class="right">Kalan borç</th><th style="min-width:145px">Tahsil edilecek (₺)</th></tr></thead><tbody id="bulkRows"></tbody></table></div>
+ <form id="bulkPaymentForm">
+  <div class="formgrid">
+   <div class="field"><label>Ödeme tarihi</label><input name="payment_date" id="bulkPayDate" type="date" required></div>
+   <div class="field"><label>Ödeme yöntemi</label><select name="method"><option>Nakit</option><option>Banka</option><option>Havale / EFT</option><option>Kredi kartı</option></select></div>
+   <div class="field"><label>Ortak not</label><input name="notes" placeholder="Açıklama (isteğe bağlı)"></div>
+  </div>
+  <div class="toolbar"><button data-write type="submit" id="bulkSubmit">Seçilen tahsilatları kaydet</button><span class="muted small">Kaydetmeden önce seçili daireleri ve toplam tutarı kontrol edin.</span></div>
+ </form>
+</div>
 <div class="panel"><h2>Son tahsilatlar</h2><div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Daire</th><th>Tutar</th><th>Yöntem</th><th>Not</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
 <section id="page-dues-sharing" class="page hidden">
 <div class="panel">
@@ -132,7 +151,47 @@ let aptEditId=null;$("newApartment").onclick=()=>{aptEditId=null;$("aptForm").re
 window.editApt=id=>{const a=apartments.find(x=>x.id===id);aptEditId=id;for(const [k,v] of Object.entries({block_id:a.block_id,flat_no:a.flat_no,monthly_dues:a.monthly_dues,owner_name:a.owner_name||"",tenant_name:a.tenant_name||"",phone:a.phone||""}))$("aptForm").elements[k].value=v;$("aptFormTitle").textContent="Daire düzenle";$("aptForm").classList.remove("hidden")};
 $("aptForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.block_id=Number(x.block_id);x.flat_no=Number(x.flat_no);x.monthly_dues=Number(x.monthly_dues||0);await api("/apartments"+(aptEditId?"/"+aptEditId:""),{method:aptEditId?"PUT":"POST",body:JSON.stringify(x)});$("aptForm").classList.add("hidden");await loadAll();toast("Daire kaydedildi.")}catch(z){toast(z.message,true)}};
 window.deleteApt=async id=>{if(!confirm("Bu daire silinsin mi? Finansal geçmişi varsa arşivlenecek."))return;try{const d=await api("/apartments/"+id,{method:"DELETE"});toast(d.message);await loadAll()}catch(e){toast(e.message,true)}};
-async function loadDues(){try{const p=$("duesPeriod").value||month;$("payPeriod").value=p;const d=await api("/dues?period="+encodeURIComponent(p));duesItems=d.items;$("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';const sum=duesItems.reduce((s,x)=>({due:s.due+Number(x.amount),paid:s.paid+Number(x.paid),balance:s.balance+Number(x.balance)}),{due:0,paid:0,balance:0});$("duesSummary").textContent="Toplam tahakkuk: "+money(sum.due)+" · Tahsilat: "+money(sum.paid)+" · Kalan: "+money(sum.balance);const pays=await api("/dues/payments");$("paymentRows").innerHTML=pays.length?pays.slice(0,40).map(x=>'<tr><td>'+esc(x.payment_date?.slice(0,10))+'</td><td>'+esc(x.block_name)+' / '+x.flat_no+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td>'+esc(x.notes)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Henüz tahsilat yok.</td></tr>'}catch(e){toast(e.message,true)}}
+function renderBulkRows(){
+ const filter=$("bulkBlockFilter").value,term=$("bulkSearch").value.toLocaleLowerCase("tr-TR");
+ const chargeMap=new Map(duesItems.map(x=>[Number(x.apartment_id),x]));
+ const list=apartments.filter(a=>a.active&&(!filter||String(a.block_id)===filter)&&[a.block_name,a.flat_no,a.owner_name,a.tenant_name].join(" ").toLocaleLowerCase("tr-TR").includes(term));
+ $("bulkRows").innerHTML=list.length?list.map(a=>{
+  const charge=chargeMap.get(Number(a.id)),balance=charge?Number(charge.balance):Number(a.monthly_dues||0);
+  return '<tr data-bulk-row="'+a.id+'"><td><input class="bulkCheck" type="checkbox" value="'+a.id+'" '+(balance>0?'':'disabled')+' aria-label="'+esc(a.block_name)+' blok '+a.flat_no+' daireyi seç"></td><td>'+esc(a.block_name)+'</td><td>'+a.flat_no+'</td><td>'+esc(a.owner_name||a.tenant_name||"—")+'</td><td class="right">'+money(balance)+'</td><td><input class="bulkAmount" type="number" min="0" max="'+Math.max(0,balance).toFixed(2)+'" step=".01" value="" placeholder="Tutar" '+(balance>0?'':'disabled')+'></td></tr>';
+ }).join(""):'<tr><td colspan="6" class="empty">Uygun daire bulunamadı.</td></tr>';
+ updateBulkSummary();
+}
+function updateBulkSummary(){
+ const selected=[...document.querySelectorAll("#bulkRows .bulkCheck:checked")];
+ const total=selected.reduce((s,el)=>s+Number(el.closest("tr").querySelector(".bulkAmount").value||0),0);
+ $("bulkSelectionSummary").textContent=selected.length+" daire · "+money(total);
+ $("bulkSubmit").disabled=selected.length===0||total<=0||!["admin","manager","staff"].includes(me?.role);
+ $("bulkMaster").checked=selected.length>0&&[...document.querySelectorAll("#bulkRows .bulkCheck:not(:disabled)")].every(x=>x.checked);
+}
+$("bulkRows").addEventListener("change",e=>{if(e.target.matches(".bulkCheck"))updateBulkSummary()});
+$("bulkRows").addEventListener("input",e=>{if(e.target.matches(".bulkAmount")){const row=e.target.closest("tr"),check=row.querySelector(".bulkCheck");if(Number(e.target.value)>0)check.checked=true;updateBulkSummary()}});
+$("bulkBlockFilter").onchange=renderBulkRows;$("bulkSearch").oninput=renderBulkRows;
+$("bulkSelectAll").onclick=()=>{document.querySelectorAll("#bulkRows .bulkCheck:not(:disabled)").forEach(x=>x.checked=true);updateBulkSummary()};
+$("bulkMaster").onchange=e=>{document.querySelectorAll("#bulkRows .bulkCheck:not(:disabled)").forEach(x=>x.checked=e.target.checked);updateBulkSummary()};
+$("bulkFillRemaining").onclick=()=>{
+ document.querySelectorAll("#bulkRows tr[data-bulk-row]").forEach(row=>{const check=row.querySelector(".bulkCheck"),amount=row.querySelector(".bulkAmount");if(!check.disabled){check.checked=true;amount.value=amount.max}});
+ updateBulkSummary();
+};
+$("bulkClear").onclick=()=>{document.querySelectorAll("#bulkRows tr[data-bulk-row]").forEach(row=>{row.querySelector(".bulkCheck").checked=false;row.querySelector(".bulkAmount").value=""});updateBulkSummary()};
+$("bulkPaymentForm").onsubmit=async e=>{
+ e.preventDefault();
+ const rows=[...document.querySelectorAll("#bulkRows .bulkCheck:checked")].map(check=>({apartment_id:Number(check.value),amount:Number(check.closest("tr").querySelector(".bulkAmount").value||0)})).filter(x=>x.amount>0);
+ if(!rows.length)return toast("En az bir daire seçip tahsilat tutarı girin.",true);
+ if(!confirm(rows.length+" daire için toplam "+money(rows.reduce((s,x)=>s+x.amount,0))+" tahsilat kaydedilsin mi?"))return;
+ const meta=formData(e.target);
+ $("bulkSubmit").disabled=true;
+ try{
+  const result=await api("/dues/payments/bulk",{method:"POST",body:JSON.stringify({...meta,period:$("duesPeriod").value,entries:rows})});
+  toast(result.message);e.target.elements.notes.value="";
+  await loadDues();await loadAll();
+ }catch(err){toast(err.message,true);updateBulkSummary()}
+};
+async function loadDues(){try{const p=$("duesPeriod").value||month;$("payPeriod").value=p;$("bulkPayDate").value=today;const d=await api("/dues?period="+encodeURIComponent(p));duesItems=d.items;renderBulkRows();$("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';const sum=duesItems.reduce((s,x)=>({due:s.due+Number(x.amount),paid:s.paid+Number(x.paid),balance:s.balance+Number(x.balance)}),{due:0,paid:0,balance:0});$("duesSummary").textContent="Toplam tahakkuk: "+money(sum.due)+" · Tahsilat: "+money(sum.paid)+" · Kalan: "+money(sum.balance);const pays=await api("/dues/payments");$("paymentRows").innerHTML=pays.length?pays.slice(0,40).map(x=>'<tr><td>'+esc(x.payment_date?.slice(0,10))+'</td><td>'+esc(x.block_name)+' / '+x.flat_no+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td>'+esc(x.notes)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Henüz tahsilat yok.</td></tr>'}catch(e){toast(e.message,true)}}
 $("duesPeriod").onchange=loadDues;$("generateDues").onclick=async()=>{try{const d=await api("/dues/generate",{method:"POST",body:JSON.stringify({period:$("duesPeriod").value})});toast(d.message);await loadDues()}catch(e){toast(e.message,true)}};
 window.quickPay=(id,balance)=>{$("payApartment").value=id;$("payPeriod").value=$("duesPeriod").value;$("paymentForm").elements.amount.value=balance;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
 $("paymentForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.apartment_id=Number(x.apartment_id);x.amount=Number(x.amount);await api("/dues/payments",{method:"POST",body:JSON.stringify(x)});e.target.elements.amount.value="";e.target.elements.notes.value="";toast("Aidat tahsilatı kaydedildi ve kasaya işlendi.");await loadDues();await loadAll()}catch(z){toast(z.message,true)}};
