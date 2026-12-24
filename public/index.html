@@ -203,6 +203,34 @@ tr:hover td{background:#f0faf1}
  .workspace-layout>.nav{padding:7px}
  .workspace-layout>.nav button{font-size:11px;padding:9px 11px}
 }
+
+/* Site-wide resident notices and maintenance alerts */
+.notice-panel{border-left:5px solid #168447}
+.notice-heading{align-items:center}
+.notice-form{padding:15px;margin:10px 0 16px;background:#f1faf2;border:1px solid #c7e6ce;border-radius:12px}
+.notice-form textarea{width:100%;resize:vertical;line-height:1.5}
+.notice-list{display:grid;gap:10px}
+.notice-item{display:grid;grid-template-columns:7px minmax(0,1fr);gap:12px;padding:13px 14px;border:1px solid #dcebdd;border-radius:12px;background:#fbfffb}
+.notice-accent{border-radius:8px;background:#4c9b60}
+.notice-item.type-ariza .notice-accent{background:#d58a27}
+.notice-item.type-uyari .notice-accent{background:#c34e43}
+.notice-content{min-width:0}
+.notice-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.notice-tag{display:inline-flex;align-items:center;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:800;background:#e5f4e8;color:#17643a}
+.notice-tag.priority-onemli{background:#fff1d8;color:#946019}
+.notice-tag.priority-acil{background:#fde8e5;color:#a5362f}
+.notice-date{font-size:10px;color:#768779}
+.notice-title{font-size:14px;font-weight:800;color:#164b2d;margin:0 0 5px}
+.notice-body{font-size:13px;line-height:1.55;color:#405d49;white-space:pre-wrap;overflow-wrap:anywhere}
+.notice-actions{margin-top:9px}
+.notice-actions button{font-size:11px;padding:6px 10px}
+@media(max-width:560px){
+ .notice-heading{align-items:flex-start}
+ .notice-heading .inline{width:100%}
+ .notice-heading .inline button{flex:1}
+ .notice-item{padding:11px}
+}
+
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -215,6 +243,22 @@ tr:hover td{background:#f0faf1}
 </nav>
 <div class="workspace-pages">
 <section id="page-dashboard" class="page">
+<div class="panel notice-panel">
+ <div class="panelhead notice-heading">
+  <div><h2>Kat Malikleri İçin Duyuru, Arıza ve Uyarılar</h2><div class="chart-subtitle">Bu alandaki bildirimler tüm bloklarda Genel Bakış ekranında görünür.</div></div>
+  <div class="inline"><button class="secondary" type="button" id="refreshNotices">Yenile</button><button data-write type="button" id="newNotice">+ Yeni bildirim</button></div>
+ </div>
+ <form id="noticeForm" class="notice-form hidden">
+  <div class="formgrid">
+   <div class="field"><label>Bildirim türü</label><select name="notice_type" required><option value="Duyuru">Genel duyuru</option><option value="Arıza">Arıza bildirimi</option><option value="Uyarı">Uyarı yazısı</option></select></div>
+   <div class="field"><label>Önem durumu</label><select name="priority" required><option value="Normal">Normal</option><option value="Önemli">Önemli</option><option value="Acil">Acil</option></select></div>
+   <div class="field"><label>Başlık</label><input name="title" maxlength="140" placeholder="Örn. Asansör bakım çalışması" required></div>
+  </div>
+  <div class="field"><label>Açıklama / Uyarı yazısı</label><textarea name="body" rows="4" maxlength="2500" placeholder="Kat maliklerine iletilecek açıklamayı yazın..." required></textarea></div>
+  <div class="toolbar"><button type="submit">Yayınla</button><button type="button" class="secondary" id="noticeCancel">Vazgeç</button></div>
+ </form>
+ <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
+</div>
 <div class="cards">
 <div class="card"><div class="metric-label">Toplam daire</div><div class="metric" id="mApartments">—</div><div class="metric-note">Aktif daire: <b id="mActive">—</b></div></div>
 <div class="card"><div class="metric-label">Kasa bakiyesi</div><div class="metric" id="mBalance">—</div><div class="metric-note">Toplam gelir eksi toplam gider</div></div>
@@ -320,11 +364,44 @@ async function start(){try{const d=await api("/me");me=d.user;showApp()}catch{lo
 const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],"dues-sharing":["Aylık Aidat Paylaşımı","Aylık giderlerin dairelere dağıtımı"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
 function switchPage(page){if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="dues-sharing")loadDuesSharing();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)switchPage(b.dataset.page)};
-async function loadAll(){try{const [d,b,a,chartData]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments"),api("/dashboard/charts").catch(()=>null)]);blocks=b;apartments=a;renderDashboardCharts(chartData||{monthly:[],blocks:[],expenseCategories:[]});
+async function loadAll(){try{const [d,b,a,chartData,noticeRows]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments"),api("/dashboard/charts").catch(()=>null),api("/notices").catch(()=>[])]);blocks=b;apartments=a;renderDashboardCharts(chartData||{monthly:[],blocks:[],expenseCategories:[]});renderNotices(noticeRows);
 $("mApartments").textContent=d.apartments.total;$("mActive").textContent=d.apartments.active;$("mBalance").textContent=money(d.balance);$("mOutstanding").textContent=money(d.outstanding);$("mIncome").textContent=money(d.income);$("mExpense").textContent=money(d.expense);$("mPeople").textContent=d.employees+" personel · "+Number(d.assets.count||0)+" demirbaş";
 $("aptFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("aptBlock").innerHTML=b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("bulkBlockFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");
 $("payApartment").innerHTML=a.map(x=>'<option value="'+x.id+'">'+esc(x.block_name)+' Blok · '+x.flat_no+' No</option>').join("");renderApts();loadActivity();
 }catch(e){toast(e.message,true)}}
+
+function renderNotices(rows){
+ const root=$("noticeList");
+ if(!Array.isArray(rows)||!rows.length){root.innerHTML='<div class="chart-empty">Şu anda yayınlanmış duyuru, arıza veya uyarı bulunmuyor.</div>';return}
+ const canManage=["admin","manager","staff"].includes(me?.role);
+ root.innerHTML=rows.map(x=>{
+  const type=String(x.notice_type||"Duyuru"),priority=String(x.priority||"Normal");
+  const typeClass=type==="Arıza"?"type-ariza":type==="Uyarı"?"type-uyari":"type-duyuru";
+  const priorityClass=priority==="Acil"?"priority-acil":priority==="Önemli"?"priority-onemli":"";
+  const date=x.created_at?new Date(x.created_at).toLocaleString("tr-TR"):"";
+  return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>'+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button></div>':'')+'</div></article>';
+ }).join("");
+}
+async function loadNotices(){try{renderNotices(await api("/notices"))}catch(e){toast(e.message,true)}}
+$("newNotice").onclick=()=>{$("noticeForm").classList.toggle("hidden");if(!$("noticeForm").classList.contains("hidden"))$("noticeForm").scrollIntoView({behavior:"smooth",block:"nearest"})};
+$("noticeCancel").onclick=()=>{$("noticeForm").reset();$("noticeForm").classList.add("hidden")};
+$("refreshNotices").onclick=loadNotices;
+$("noticeForm").onsubmit=async e=>{
+ e.preventDefault();
+ const data=formData(e.target);
+ try{
+  await api("/notices",{method:"POST",body:JSON.stringify(data)});
+  e.target.reset();e.target.classList.add("hidden");
+  toast("Bildirim Genel Bakış ekranında yayınlandı.");
+  await loadNotices();
+ }catch(err){toast(err.message,true)}
+};
+window.closeNotice=async id=>{
+ if(!confirm("Bu bildirim Genel Bakış ekranından kaldırılsın mı?"))return;
+ try{const d=await api("/notices/"+id,{method:"DELETE"});toast(d.message);await loadNotices()}
+ catch(e){toast(e.message,true)}
+};
+
 function renderDashboardCharts(data){renderCashTrend(data.monthly||[]);renderExpenseDonut(data.expenseCategories||[]);renderBlockDues(data.blocks||[])}
 function renderCashTrend(rows){
  const root=$("cashTrendChart");if(!rows.length){root.innerHTML='<div class="chart-empty">Henüz grafik verisi bulunmuyor.</div>';return}
