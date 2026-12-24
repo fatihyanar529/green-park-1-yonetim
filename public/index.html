@@ -803,11 +803,12 @@ async function loadDuesSharing(){
   const blocked=d.blocked_items||[];
   let msg="Hesaplama hazır. Tutarlar aktif dairelere eşit olarak dağıtılacak.";
   let bad=false;
-  if(Number(d.total_expense)<=0){msg="Bu ay için gider kaydı yok. Önce giderleri kaydedin.";bad=true;}
+  if(period>="2026-12"){msg="Aralık 2026 ve sonrasında sabit aidat tarifesi geçerlidir. Bu gider paylaşımı aidat tutarlarını değiştirmez; yalnızca gider dökümünü inceleyebilirsiniz.";bad=true;}
+  else if(Number(d.total_expense)<=0){msg="Bu ay için gider kaydı yok. Önce giderleri kaydedin.";bad=true;}
   else if(!d.apartment_count){msg="Paylaşım için aktif daire bulunamadı.";bad=true;}
   else if(!d.can_apply){const x=blocked[0];msg=x?x.block_name+" Blok "+x.flat_no+" numaralı dairede önceden tahsil edilen tutar hesaplanan paydan yüksek. Bu paylaşım mevcut tahsilatı azaltacağı için uygulanamaz.":"Paylaşım uygulanamıyor; mevcut tahsilatları kontrol edin.";bad=true;}
   $("sharingStatus").textContent=msg;$("sharingStatus").className="message"+(bad?" error":"");
-  $("applySharing").disabled=!d.can_apply||!["admin","manager","staff"].includes(me.role);
+  $("applySharing").disabled=period>="2026-12"||!d.can_apply||!["admin","manager","staff"].includes(me.role);
  }catch(e){$("sharingStatus").textContent=e.message;$("sharingStatus").className="message error";$("applySharing").disabled=true}
 }
 $("refreshSharing").onclick=loadDuesSharing;
