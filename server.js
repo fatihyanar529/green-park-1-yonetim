@@ -306,4 +306,47 @@ app.delete("/api/notices/:id/permanent",auth,writer,async(req,res)=>{
 });
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
-(async()=>{await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"))})().catch(e=>{console.error(e);process.exit(1)});
+async function importResidentDirectoryOnce(){
+ const raw=process.env.GP_RESIDENT_ROSTER_JSON;
+ if(!raw)return;
+ const entries=JSON.parse(raw);
+ if(!Array.isArray(entries)||entries.length!==60)throw new Error("Sakin rehberi doğrulaması başarısız: 60 kayıt bekleniyor.");
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='RESIDENT_DIRECTORY_IMPORT_20261224' LIMIT 1");
+  if(marker.rowCount){await client.query("COMMIT");return;}
+  const blocks=(await client.query("SELECT id,name FROM blocks")).rows;
+  const blockMap=new Map(blocks.map(b=>[String(b.name).trim().toLocaleUpperCase("tr-TR"),Number(b.id)]));
+  const seen=new Set();
+  let processed=0;
+  for(const item of entries){
+   const blockName=String(item.block_name||"").trim().toLocaleUpperCase("tr-TR");
+   const blockId=blockMap.get(blockName),flatNo=Number(item.flat_no);
+   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||!String(item.owner_name||item.tenant_name||"").trim()){
+    throw new Error("Sakin rehberinde blok, daire veya isim bilgisi hatalı.");
+   }
+   const key=blockId+":"+flatNo;
+   if(seen.has(key))throw new Error("Sakin rehberinde yinelenen daire: "+blockName+" "+flatNo);
+   seen.add(key);
+   await client.query(
+    "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,active=true,deleted_at=NULL",
+    [blockId,flatNo,clean(item.floor_label)||null,clean(item.owner_name)||null,clean(item.tenant_name)||null,clean(item.phone)||null]
+   );
+   processed++;
+  }
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'RESIDENT_DIRECTORY_IMPORT_20261224','apartments',NULL,$1)",[{count:processed,source:"Green Park 1 sakin ve telefon rehberi"}]);
+  await client.query("COMMIT");
+  console.log("Green Park 1 sakin rehberi içe aktarıldı:",processed);
+ }catch(e){
+  await client.query("ROLLBACK");
+  throw e;
+ }finally{client.release()}
+}
+(async()=>{
+ await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));
+ const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);
+ await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);
+ await importResidentDirectoryOnce();
+ app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"));
+})().catch(e=>{console.error(e);process.exit(1)});
