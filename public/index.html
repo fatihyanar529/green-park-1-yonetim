@@ -430,6 +430,13 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
  </form>
  <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
 </div>
+<div class="panel three-unpaid-panel" id="dashboardThreeUnpaidPanel">
+ <div class="panelhead">
+  <div><h2>3 VE ÜZERİ AİDAT BORCU OLAN DAİRELER</h2><div class="three-unpaid-note">Genel Bakış ekranında, en az üç ayrı aidat döneminde borcu kalan daireler kırmızı listelenir.</div></div>
+  <div class="inline"><span class="three-unpaid-count" id="dashboardThreeUnpaidCount">YÜKLENİYOR</span><button type="button" class="danger" onclick="switchPage('dues')">Aidat bölümüne git</button></div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th>Ödenmeyen dönem</th><th>En eski borç</th><th class="right">Toplam kalan</th></tr></thead><tbody id="dashboardThreeUnpaidRows"><tr><td colspan="6" class="empty">Borç listesi yükleniyor…</td></tr></tbody></table></div>
+</div>
 <div class="cards">
 <div class="card"><div class="metric-label">Toplam daire</div><div class="metric" id="mApartments">—</div><div class="metric-note">Aktif daire: <b id="mActive">—</b></div></div>
 <div class="card"><div class="metric-label">Kasa bakiyesi</div><div class="metric" id="mBalance">—</div><div class="metric-note">Toplam gelir eksi toplam gider</div></div>
@@ -545,7 +552,7 @@ async function start(){try{const d=await api("/me");me=d.user;showApp()}catch{lo
 const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],"dues-sharing":["Aylık Aidat Paylaşımı","Aylık giderlerin dairelere dağıtımı"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
 function switchPage(page){if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="dues-sharing")loadDuesSharing();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)switchPage(b.dataset.page)};
-async function loadAll(){try{const [d,b,a,chartData,noticeRows]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments"),api("/dashboard/charts").catch(()=>null),api("/notices").catch(()=>[])]);blocks=b;apartments=a;renderDashboardCharts(chartData||{monthly:[],blocks:[],expenseCategories:[]});renderNotices(noticeRows);
+async function loadAll(){try{const [d,b,a,chartData,noticeRows]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments"),api("/dashboard/charts").catch(()=>null),api("/notices").catch(()=>[])]);blocks=b;apartments=a;renderDashboardCharts(chartData||{monthly:[],blocks:[],expenseCategories:[]});renderNotices(noticeRows);loadDashboardThreeUnpaid();
 $("mApartments").textContent=d.apartments.total;$("mActive").textContent=d.apartments.active;$("mBalance").textContent=money(d.balance);$("mOutstanding").textContent=money(d.outstanding);$("mIncome").textContent=money(d.income);$("mExpense").textContent=money(d.expense);$("mPeople").textContent=d.employees+" personel · "+Number(d.assets.count||0)+" demirbaş";
 $("aptFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("aptBlock").innerHTML=b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("bulkBlockFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");
 $("payApartment").innerHTML=a.map(x=>'<option value="'+x.id+'">'+esc(x.block_name)+' Blok · '+x.flat_no+' No</option>').join("");renderApts();loadActivity();
@@ -748,6 +755,17 @@ $("bulkPaymentForm").onsubmit=async e=>{
   await loadDues();await loadAll();
  }catch(err){toast(err.message,true);updateBulkSummary()}
 };
+function renderThreeUnpaidRows(items){
+ const rows=Array.isArray(items)?items:[];
+ const html=rows.length?rows.map(x=>'<tr class="three-unpaid-row"><td>'+esc(x.block_name)+'</td><td><b>'+esc(x.flat_no)+'</b></td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td><b>'+esc(x.unpaid_count)+' dönem</b></td><td>'+esc(String(x.oldest_unpaid_period||"").slice(0,7))+'</td><td class="right"><b>'+money(x.total_balance)+'</b></td></tr>').join(""):'<tr><td colspan="6" class="empty">Üç veya daha fazla ödenmemiş aidat dönemi olan daire yok.</td></tr>';
+ const count=rows.length+" DAİRE";
+ ["threeUnpaidCount","dashboardThreeUnpaidCount"].forEach(id=>{if($(id))$(id).textContent=count});
+ ["threeUnpaidRows","dashboardThreeUnpaidRows"].forEach(id=>{if($(id))$(id).innerHTML=html});
+}
+async function loadDashboardThreeUnpaid(){
+ try{const risk=await api("/dues/three-unpaid");renderThreeUnpaidRows(risk.items||[])}
+ catch(e){if($("dashboardThreeUnpaidCount"))$("dashboardThreeUnpaidCount").textContent="YÜKLENEMEDİ";if($("dashboardThreeUnpaidRows"))$("dashboardThreeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(e.message)+'</td></tr>'}
+}
 async function loadDues(){
  try{
   const p=$("duesPeriod").value||month;$("payPeriod").value=p;$("bulkPayDate").value=today;
@@ -755,9 +773,8 @@ async function loadDues(){
   let threeUnpaidIds=new Set();
   try{
    const risk=await api("/dues/three-unpaid");
-   threeUnpaidIds=new Set(risk.items.map(x=>Number(x.apartment_id)));
-   $("threeUnpaidCount").textContent=risk.items.length+" DAİRE";
-   $("threeUnpaidRows").innerHTML=risk.items.length?risk.items.map(x=>'<tr class="three-unpaid-row"><td>'+esc(x.block_name)+'</td><td><b>'+x.flat_no+'</b></td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td><b>'+x.unpaid_count+' dönem</b></td><td>'+esc(String(x.oldest_unpaid_period).slice(0,7))+'</td><td class="right"><b>'+money(x.total_balance)+'</b></td></tr>').join(""):'<tr><td colspan="6" class="empty">Üç veya daha fazla ödenmemiş aidat dönemi olan daire yok.</td></tr>';
+   threeUnpaidIds=new Set((risk.items||[]).map(x=>Number(x.apartment_id)));
+   renderThreeUnpaidRows(risk.items||[]);
   }catch(riskError){$("threeUnpaidCount").textContent="YÜKLENEMEDİ";$("threeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(riskError.message)+'</td></tr>'}
   renderBulkRows();
   $("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr class="'+(threeUnpaidIds.has(Number(x.apartment_id))?'three-unpaid-row':'')+'"><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';
