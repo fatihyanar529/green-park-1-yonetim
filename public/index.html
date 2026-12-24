@@ -385,6 +385,15 @@ header{
  .welcome p{font-size:10px;line-height:1.35}
  .welcome .eyebrow{font-size:7px;letter-spacing:.8px}
 }
+
+/* Keep the center title mathematically centered between equal side columns */
+header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
+.header-logo-left{justify-self:start}
+.header-brand-center{justify-self:center}
+.headright{justify-self:end}
+@media(max-width:650px){
+ header{grid-template-columns:minmax(38px,1fr) minmax(0,auto) minmax(38px,1fr)}
+}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
