@@ -16,7 +16,62 @@ app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
 app.post("/api/change-password",auth,async(req,res)=>{try{const old=req.body.currentPassword||"",next=req.body.newPassword||"";if(next.length<10)return res.status(400).json({error:"Yeni parola en az 10 karakter olmalı."});const q=await db.query("SELECT password_hash FROM app_users WHERE id=$1 AND active=true",[req.user.id]);if(!q.rowCount||!await bcrypt.compare(old,q.rows[0].password_hash))return res.status(400).json({error:"Mevcut parola yanlış."});const hash=await bcrypt.hash(next,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[hash,req.user.id]);await log(req.user.id,"PASSWORD_CHANGE","user",req.user.id);res.json({message:"Parolanız değiştirildi. Güvenlik için yeniden giriş yapın."})}catch(e){res.status(500).json({error:"Parola değiştirilemedi."})}});
 app.get("/api/users",auth,admin,async(req,res)=>res.json((await db.query("SELECT id,username,role,active,created_at FROM app_users ORDER BY username")).rows));
 app.post("/api/users",auth,admin,async(req,res)=>{try{const username=clean(req.body.username),password=req.body.password||"",role=req.body.role||"staff";if(!username||username.length<3)return res.status(400).json({error:"Kullanıcı adı en az 3 karakter olmalı."});if(password.length<10)return res.status(400).json({error:"Parola en az 10 karakter olmalı."});if(!["admin","manager","staff","viewer"].includes(role))return res.status(400).json({error:"Geçersiz yetki."});const hash=await bcrypt.hash(password,12);const q=await db.query("INSERT INTO app_users(username,password_hash,role) VALUES($1,$2,$3) RETURNING id,username,role,active,created_at",[username,hash,role]);await log(req.user.id,"CREATE","user",q.rows[0].id,{username,role});res.status(201).json(q.rows[0])}catch(e){res.status(400).json({error:"Kullanıcı eklenemedi. Kullanıcı adı kullanımda olabilir."})}});
-app.put("/api/users/:id",auth,admin,async(req,res)=>{try{const id=Number(req.params.id),role=req.body.role,active=req.body.active;if(id===Number(req.user.id)&&active===false)return res.status(400).json({error:"Kendi hesabınızı pasife alamazsınız."});if(role&&!["admin","manager","staff","viewer"].includes(role))return res.status(400).json({error:"Geçersiz yetki."});const q=await db.query("UPDATE app_users SET role=COALESCE($1,role),active=COALESCE($2,active) WHERE id=$3 RETURNING id,username,role,active,created_at",[role||null,typeof active==="boolean"?active:null,id]);if(!q.rowCount)return res.status(404).json({error:"Kullanıcı bulunamadı."});await log(req.user.id,"UPDATE","user",id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Kullanıcı güncellenemedi."})}});
+app.put("/api/users/:id",auth,admin,async(req,res)=>{
+ const id=Number(req.params.id),username=clean(req.body.username),role=req.body.role,active=req.body.active;
+ if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:"Kullanıcı numarası geçersiz."});
+ if(username!==undefined&&(!username||username.length<3||username.length>60))return res.status(400).json({error:"Kullanıcı adı 3–60 karakter arasında olmalı."});
+ if(role!==undefined&&!["admin","manager","staff","viewer"].includes(role))return res.status(400).json({error:"Geçersiz yetki."});
+ if(id===Number(req.user.id)&&(role!==undefined||active===false))return res.status(400).json({error:"Kendi hesabınızın yetkisini düşüremez veya hesabınızı pasife alamazsınız."});
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const current=await client.query("SELECT id,username,role,active FROM app_users WHERE id=$1 FOR UPDATE",[id]);
+  if(!current.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Kullanıcı bulunamadı."});}
+  const target=current.rows[0];
+  if(target.role==="admin"&&target.active&&(role&&role!=="admin"||active===false)){
+   const count=await client.query("SELECT COUNT(*)::int count FROM app_users WHERE role='admin' AND active=true");
+   if(Number(count.rows[0].count)<=1)throw Error("Son aktif yönetici hesabının yetkisi değiştirilemez.");
+  }
+  const q=await client.query(
+   "UPDATE app_users SET username=COALESCE($1,username),role=COALESCE($2,role),active=COALESCE($3,active) WHERE id=$4 RETURNING id,username,role,active,created_at",
+   [username||null,role||null,typeof active==="boolean"?active:null,id]
+  );
+  await client.query("COMMIT");
+  await log(req.user.id,"UPDATE","user",id,{username:q.rows[0].username,role:q.rows[0].role,active:q.rows[0].active});
+  res.json(q.rows[0]);
+ }catch(e){
+  await client.query("ROLLBACK");
+  res.status(e.code==="23505"?409:400).json({error:e.code==="23505"?"Bu kullanıcı adı zaten kullanılıyor.":e.message||"Kullanıcı güncellenemedi."});
+ }finally{client.release()}
+});
+app.delete("/api/users/:id",auth,admin,async(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:"Kullanıcı numarası geçersiz."});
+ if(id===Number(req.user.id))return res.status(400).json({error:"Oturum açtığınız kendi hesabınızı silemezsiniz."});
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const target=await client.query("SELECT id,username,role,active FROM app_users WHERE id=$1 FOR UPDATE",[id]);
+  if(!target.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Kullanıcı bulunamadı."});}
+  if(target.rows[0].role==="admin"&&target.rows[0].active){
+   const count=await client.query("SELECT COUNT(*)::int count FROM app_users WHERE role='admin' AND active=true");
+   if(Number(count.rows[0].count)<=1)throw Error("Son aktif yönetici hesabı silinemez.");
+  }
+  await client.query("UPDATE transactions SET created_by=NULL WHERE created_by=$1",[id]);
+  await client.query("UPDATE activity_logs SET user_id=NULL WHERE user_id=$1",[id]);
+  await client.query("UPDATE dues_payments SET created_by=NULL WHERE created_by=$1",[id]);
+  await client.query("UPDATE common_expenses SET created_by=NULL WHERE created_by=$1",[id]);
+  await client.query("UPDATE dues_distributions SET created_by=NULL WHERE created_by=$1",[id]);
+  await client.query("UPDATE site_notices SET created_by=NULL WHERE created_by=$1",[id]);
+  await client.query("DELETE FROM app_users WHERE id=$1",[id]);
+  await client.query("COMMIT");
+  await log(req.user.id,"DELETE","user",id,{username:target.rows[0].username,role:target.rows[0].role,historical_records_preserved:true});
+  res.json({message:"Kullanıcı silindi. Eski işlem ve tahsilat kayıtları korundu."});
+ }catch(e){
+  await client.query("ROLLBACK");
+  res.status(400).json({error:e.message||"Kullanıcı silinemedi."});
+ }finally{client.release()}
+});
 app.post("/api/users/:id/reset-password",auth,admin,async(req,res)=>{const password=req.body.password||"";if(password.length<10)return res.status(400).json({error:"Parola en az 10 karakter olmalı."});const hash=await bcrypt.hash(password,12);const q=await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[hash,req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Kullanıcı bulunamadı."});await log(req.user.id,"RESET_PASSWORD","user",req.params.id);res.json({message:"Kullanıcı parolası yenilendi."})});
 app.get("/api/dashboard",auth,async(req,res)=>{const [a,m,dues,staff,assets]=await Promise.all([db.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE active)::int active FROM apartments WHERE deleted_at IS NULL"),db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE kind='income'),0) income,COALESCE(SUM(amount) FILTER(WHERE kind='expense'),0) expense FROM transactions"),db.query("SELECT COALESCE(SUM(c.amount-COALESCE(p.paid,0)),0) outstanding FROM dues_charges c LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id)p ON p.charge_id=c.id"),db.query("SELECT COUNT(*)::int count FROM employees WHERE active=true"),db.query("SELECT COUNT(*)::int count,COALESCE(SUM(quantity*unit_cost),0) value FROM fixed_assets WHERE status='Aktif'")]);res.json({apartments:a.rows[0],income:m.rows[0].income,expense:m.rows[0].expense,balance:num(m.rows[0].income)-num(m.rows[0].expense),outstanding:dues.rows[0].outstanding,employees:staff.rows[0].count,assets:assets.rows[0]})});
 
