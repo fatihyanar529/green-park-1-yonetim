@@ -231,6 +231,12 @@ tr:hover td{background:#f0faf1}
  .notice-item{padding:11px}
 }
 
+
+.notice-photo{margin-top:11px;max-width:560px;border:1px solid #d2e7d6;border-radius:12px;overflow:hidden;background:#eef7ef}
+.notice-photo img{display:block;width:100%;max-height:360px;object-fit:contain;background:#edf5ee}
+.notice-preview{margin-top:9px;max-width:320px;border:1px solid #cde4d2;border-radius:10px;overflow:hidden}
+.notice-preview img{display:block;width:100%;max-height:190px;object-fit:contain}
+
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -255,6 +261,7 @@ tr:hover td{background:#f0faf1}
    <div class="field"><label>Başlık</label><input name="title" maxlength="140" placeholder="Örn. Asansör bakım çalışması" required></div>
   </div>
   <div class="field"><label>Açıklama / Uyarı yazısı</label><textarea name="body" rows="4" maxlength="2500" placeholder="Kat maliklerine iletilecek açıklamayı yazın..." required></textarea></div>
+  <div class="field" id="noticeImageField" style="display:none"><label>Arıza fotoğrafı (JPG / PNG / WEBP)</label><input id="noticeImage" name="noticeImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="small muted">Arıza kaydında fotoğraf yükleyin. Fotoğraf otomatik küçültülerek saklanır.</div><div id="noticeImagePreview" class="notice-preview hidden"></div></div>
   <div class="toolbar"><button type="submit">Yayınla</button><button type="button" class="secondary" id="noticeCancel">Vazgeç</button></div>
  </form>
  <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
@@ -370,7 +377,9 @@ $("aptFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<opt
 $("payApartment").innerHTML=a.map(x=>'<option value="'+x.id+'">'+esc(x.block_name)+' Blok · '+x.flat_no+' No</option>').join("");renderApts();loadActivity();
 }catch(e){toast(e.message,true)}}
 
+let noticeImageUrls=[];
 function renderNotices(rows){
+ noticeImageUrls.forEach(url=>URL.revokeObjectURL(url));noticeImageUrls=[];
  const root=$("noticeList");
  if(!Array.isArray(rows)||!rows.length){root.innerHTML='<div class="chart-empty">Şu anda yayınlanmış duyuru, arıza veya uyarı bulunmuyor.</div>';return}
  const canManage=["admin","manager","staff"].includes(me?.role);
@@ -379,17 +388,68 @@ function renderNotices(rows){
   const typeClass=type==="Arıza"?"type-ariza":type==="Uyarı"?"type-uyari":"type-duyuru";
   const priorityClass=priority==="Acil"?"priority-acil":priority==="Önemli"?"priority-onemli":"";
   const date=x.created_at?new Date(x.created_at).toLocaleString("tr-TR"):"";
-  return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>'+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button></div>':'')+'</div></article>';
+  const photo=x.has_image?'<div class="notice-photo" data-notice-image="'+Number(x.id)+'"><div class="chart-empty">Fotoğraf yükleniyor…</div></div>':"";
+  return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>'+photo+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button></div>':'')+'</div></article>';
  }).join("");
+ root.querySelectorAll("[data-notice-image]").forEach(async node=>{
+  const id=node.getAttribute("data-notice-image");
+  try{
+   const response=await fetch("/api/notices/"+encodeURIComponent(id)+"/image",{headers:token?{Authorization:"Bearer "+token}:{}});
+   if(!response.ok)throw Error("Fotoğraf açılamadı");
+   const blob=await response.blob(),url=URL.createObjectURL(blob);noticeImageUrls.push(url);
+   const img=document.createElement("img");img.src=url;img.alt="Arıza fotoğrafı";img.loading="lazy";
+   node.replaceChildren(img);
+  }catch{node.textContent="Fotoğraf şu anda görüntülenemiyor."}
+ });
 }
 async function loadNotices(){try{renderNotices(await api("/notices"))}catch(e){toast(e.message,true)}}
 $("newNotice").onclick=()=>{$("noticeForm").classList.toggle("hidden");if(!$("noticeForm").classList.contains("hidden"))$("noticeForm").scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("noticeCancel").onclick=()=>{$("noticeForm").reset();$("noticeForm").classList.add("hidden")};
 $("refreshNotices").onclick=loadNotices;
+const noticeTypeInput=$("noticeForm").elements.notice_type;
+const noticeImageField=$("noticeImageField"),noticeImageInput=$("noticeImage"),noticeImagePreview=$("noticeImagePreview");
+noticeTypeInput.addEventListener("change",()=>{
+ const isFault=noticeTypeInput.value==="Arıza";
+ noticeImageField.style.display=isFault?"block":"none";
+ noticeImageInput.required=isFault;
+ noticeImageInput.value="";
+ noticeImagePreview.classList.add("hidden");noticeImagePreview.replaceChildren();
+});
+noticeImageInput.addEventListener("change",()=>{
+ noticeImagePreview.replaceChildren();
+ const file=noticeImageInput.files?.[0];if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){noticeImageInput.value="";return toast("JPG, PNG veya WEBP fotoğraf seçin.",true)}
+ const img=document.createElement("img");img.alt="Seçilen arıza fotoğrafı";img.src=URL.createObjectURL(file);
+ noticeImagePreview.appendChild(img);noticeImagePreview.classList.remove("hidden");
+});
+async function compressNoticePhoto(file){
+ if(!file)return null;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Yalnızca JPG, PNG veya WEBP fotoğraf yükleyebilirsiniz.");
+ if(file.size>15*1024*1024)throw Error("Fotoğraf 15 MB altında olmalı.");
+ const bitmap=await createImageBitmap(file);
+ try{
+  const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  let blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.78));
+  if(!blob)throw Error("Fotoğraf işlenemedi.");
+  if(blob.size>1024*1024)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.58));
+  if(!blob||blob.size>1024*1024)throw Error("Fotoğraf küçültülemedi. Daha küçük bir fotoğraf seçin.");
+  return await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Fotoğraf okunamadı."));reader.readAsDataURL(blob);
+  });
+ }finally{bitmap.close?.()}
+}
 $("noticeForm").onsubmit=async e=>{
  e.preventDefault();
  const data=formData(e.target);
  try{
+  const imageFile=noticeImageInput.files?.[0]||null;
+  if(data.notice_type==="Arıza"&&!imageFile)throw Error("Arıza bildirimi için fotoğraf yükleyin.");
+  data.image_data_url=await compressNoticePhoto(imageFile);
+  data.image_name=imageFile?imageFile.name.slice(0,255):null;
+  delete data.noticeImage;
   await api("/notices",{method:"POST",body:JSON.stringify(data)});
   e.target.reset();e.target.classList.add("hidden");
   toast("Bildirim Genel Bakış ekranında yayınlandı.");
