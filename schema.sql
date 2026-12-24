@@ -72,3 +72,18 @@ CREATE TABLE IF NOT EXISTS dues_distribution_items(
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  UNIQUE(distribution_id,apartment_id)
 );
+
+
+CREATE TABLE IF NOT EXISTS site_notices(
+ id BIGSERIAL PRIMARY KEY,
+ notice_type TEXT NOT NULL CHECK(notice_type IN('Duyuru','Arıza','Uyarı')),
+ priority TEXT NOT NULL DEFAULT 'Normal' CHECK(priority IN('Normal','Önemli','Acil')),
+ title TEXT NOT NULL,
+ body TEXT NOT NULL,
+ is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_by BIGINT REFERENCES app_users(id),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ closed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_site_notices_active_created
+ ON site_notices(is_active,created_at DESC);
