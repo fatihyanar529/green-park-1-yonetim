@@ -404,17 +404,18 @@ function renderNotices(rows){
 }
 async function loadNotices(){try{renderNotices(await api("/notices"))}catch(e){toast(e.message,true)}}
 $("newNotice").onclick=()=>{$("noticeForm").classList.toggle("hidden");if(!$("noticeForm").classList.contains("hidden"))$("noticeForm").scrollIntoView({behavior:"smooth",block:"nearest"})};
-$("noticeCancel").onclick=()=>{$("noticeForm").reset();$("noticeForm").classList.add("hidden")};
+$("noticeCancel").onclick=()=>{$("noticeForm").reset();syncNoticePhotoField();$("noticeForm").classList.add("hidden")};
 $("refreshNotices").onclick=loadNotices;
 const noticeTypeInput=$("noticeForm").elements.notice_type;
 const noticeImageField=$("noticeImageField"),noticeImageInput=$("noticeImage"),noticeImagePreview=$("noticeImagePreview");
-noticeTypeInput.addEventListener("change",()=>{
+function syncNoticePhotoField(){
  const isFault=noticeTypeInput.value==="Arıza";
  noticeImageField.style.display=isFault?"block":"none";
  noticeImageInput.required=isFault;
- noticeImageInput.value="";
- noticeImagePreview.classList.add("hidden");noticeImagePreview.replaceChildren();
-});
+ if(!isFault){noticeImageInput.value="";noticeImagePreview.classList.add("hidden");noticeImagePreview.replaceChildren()}
+}
+noticeTypeInput.addEventListener("change",syncNoticePhotoField);
+syncNoticePhotoField();
 noticeImageInput.addEventListener("change",()=>{
  noticeImagePreview.replaceChildren();
  const file=noticeImageInput.files?.[0];if(!file)return;
@@ -451,7 +452,7 @@ $("noticeForm").onsubmit=async e=>{
   data.image_name=imageFile?imageFile.name.slice(0,255):null;
   delete data.noticeImage;
   await api("/notices",{method:"POST",body:JSON.stringify(data)});
-  e.target.reset();e.target.classList.add("hidden");
+  e.target.reset();syncNoticePhotoField();e.target.classList.add("hidden");
   toast("Bildirim Genel Bakış ekranında yayınlandı.");
   await loadNotices();
  }catch(err){toast(err.message,true)}
