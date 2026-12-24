@@ -39,6 +39,68 @@ app.put("/api/assets/:id",auth,writer,async(req,res)=>{const x=req.body,q=await 
 app.delete("/api/assets/:id",auth,writer,async(req,res)=>{await db.query("UPDATE fixed_assets SET status='Pasif' WHERE id=$1",[req.params.id]);await log(req.user.id,"ARCHIVE","asset",req.params.id);res.json({message:"Demirbaş pasife alındı."})});
 app.get("/api/common-expenses",auth,async(req,res)=>res.json((await db.query("SELECT e.*,t.id transaction_id FROM common_expenses e LEFT JOIN transactions t ON t.id=e.transaction_id ORDER BY e.expense_date DESC,e.id DESC")).rows));
 app.post("/api/common-expenses",auth,writer,async(req,res)=>{const x=req.body;if(!clean(x.title)||!clean(x.category)||num(x.amount)<=0)return res.status(400).json({error:"Gider adı, kategori ve pozitif tutar gerekli."});const c=await db.connect();try{await c.query("BEGIN");const t=await c.query("INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES('expense',$1,$2,$3,$4,$5) RETURNING id",[clean(x.category),clean(x.title),num(x.amount),validDate(x.expense_date)?x.expense_date:new Date().toISOString().slice(0,10),req.user.id]);const e=await c.query("INSERT INTO common_expenses(title,category,amount,expense_date,vendor,description,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[clean(x.title),clean(x.category),num(x.amount),validDate(x.expense_date)?x.expense_date:new Date().toISOString().slice(0,10),clean(x.vendor)||null,clean(x.description)||null,t.rows[0].id,req.user.id]);await c.query("COMMIT");await log(req.user.id,"CREATE","common_expense",e.rows[0].id);res.status(201).json(e.rows[0])}catch(e){await c.query("ROLLBACK");res.status(400).json({error:"Ortak gider kaydedilemedi."})}finally{c.release()}});
+
+async function calculateDuesSharing(client,period){
+ const start=period+"-01";
+ const [expenseRows,apartmentRows,latestRows]=await Promise.all([
+  client.query("SELECT id,transaction_date,category,COALESCE(description,category) title,amount FROM transactions WHERE kind='expense' AND transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') ORDER BY transaction_date,id",[start]),
+  client.query(`SELECT a.id apartment_id,b.name block_name,a.flat_no,a.owner_name,a.tenant_name,
+    dc.id charge_id,COALESCE(dc.amount,0) current_charge,COALESCE(p.paid,0) paid
+    FROM apartments a JOIN blocks b ON b.id=a.block_id
+    LEFT JOIN dues_charges dc ON dc.apartment_id=a.id AND dc.period=$1::date
+    LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id) p ON p.charge_id=dc.id
+    WHERE a.active=true AND a.deleted_at IS NULL
+    ORDER BY b.name,a.flat_no`,[start]),
+  client.query("SELECT id,total_expense,apartment_count,created_at FROM dues_distributions WHERE period=$1::date ORDER BY created_at DESC,id DESC LIMIT 1",[start])
+ ]);
+ const total=expenseRows.rows.reduce((sum,row)=>sum+Math.round(Number(row.amount)*100),0);
+ const count=apartmentRows.rowCount;
+ const base=count?Math.floor(total/count):0;
+ const remainder=count?total%count:0;
+ const items=apartmentRows.rows.map((row,i)=>{
+  const shareCents=base+(i<remainder?1:0),paidCents=Math.round(Number(row.paid)*100);
+  return {...row,share_amount:(shareCents/100).toFixed(2),share_cents:shareCents,paid_cents:paidCents,balance_amount:((shareCents-paidCents)/100).toFixed(2),can_apply:shareCents>=paidCents};
+ });
+ return {period,total_expense:(total/100).toFixed(2),apartment_count:count,items,expenses:expenseRows.rows,
+  can_apply:total>0&&count>0&&items.every(x=>x.can_apply),
+  blocked_items:items.filter(x=>!x.can_apply).map(x=>({block_name:x.block_name,flat_no:x.flat_no,paid:(x.paid_cents/100).toFixed(2),share:x.share_amount})),
+  latest_distribution:latestRows.rows[0]||null};
+}
+app.get("/api/dues-sharing",auth,async(req,res)=>{
+ const period=req.query.period||new Date().toISOString().slice(0,7);
+ if(!/^\\d{4}-\\d{2}$/.test(period))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ try{res.json(await calculateDuesSharing(db,period))}catch(e){console.error(e);res.status(500).json({error:"Aidat paylaşımı hesaplanamadı."})}
+});
+app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
+ const period=req.body.period;
+ if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const data=await calculateDuesSharing(client,period);
+  if(!data.apartment_count)throw Error("Aktif daire bulunamadı.");
+  if(Number(data.total_expense)<=0)throw Error("Bu ay için gider kaydı bulunmuyor. Önce Kasa veya Ortak Gider bölümüne giderleri girin.");
+  if(!data.can_apply){
+   const first=data.blocked_items[0];
+   throw Error(first?first.block_name+" Blok "+first.flat_no+" numaralı dairede tahsil edilen tutar yeni paydan yüksek. Önce mevcut tahsilatları kontrol edin.":"Paylaşım kaydedilemedi.");
+  }
+  const distribution=await client.query("INSERT INTO dues_distributions(period,total_expense,apartment_count,created_by) VALUES(($1||'-01')::date,$2,$3,$4) RETURNING id",[period,data.total_expense,data.apartment_count,req.user.id]);
+  for(const item of data.items){
+   let chargeId=item.charge_id;
+   if(chargeId){
+    await client.query("UPDATE dues_charges SET amount=$1,description=$2 WHERE id=$3",[item.share_amount,"Aylık ortak gider paylaşımı "+period,chargeId]);
+   }else{
+    const charge=await client.query("INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,($2||'-01')::date,$3,$4) RETURNING id",[item.apartment_id,period,item.share_amount,"Aylık ortak gider paylaşımı "+period]);
+    chargeId=charge.rows[0].id;
+   }
+   await client.query("INSERT INTO dues_distribution_items(distribution_id,apartment_id,charge_id,share_amount) VALUES($1,$2,$3,$4)",[distribution.rows[0].id,item.apartment_id,chargeId,item.share_amount]);
+  }
+  await client.query("COMMIT");
+  await log(req.user.id,"APPLY","dues_distribution",distribution.rows[0].id,{period,total_expense:data.total_expense,apartment_count:data.apartment_count});
+  res.json({message:"Aylık giderler "+data.apartment_count+" daireye paylaştırıldı ve aidat borçlarına aktarıldı.",distribution_id:distribution.rows[0].id,total_expense:data.total_expense,apartment_count:data.apartment_count,per_apartment_average:(Number(data.total_expense)/data.apartment_count).toFixed(2)});
+ }catch(e){await client.query("ROLLBACK");res.status(400).json({error:e.message||"Paylaşım uygulanamadı."})}
+ finally{client.release()}
+});
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
 (async()=>{await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"))})().catch(e=>{console.error(e);process.exit(1)});
