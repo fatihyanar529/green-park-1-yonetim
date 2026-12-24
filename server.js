@@ -61,6 +61,19 @@ app.get("/api/blocks",auth,async(req,res)=>res.json((await db.query("SELECT * FR
 app.get("/api/apartments",auth,async(req,res)=>res.json((await db.query("SELECT a.*,b.name block_name FROM apartments a JOIN blocks b ON b.id=a.block_id WHERE a.deleted_at IS NULL ORDER BY b.name,a.flat_no")).rows));
 app.post("/api/apartments",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("INSERT INTO apartments(block_id,flat_no,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues)]);await log(req.user.id,"CREATE","apartment",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])}catch(e){res.status(400).json({error:"Daire eklenemedi; blok/daire numarası dolu olabilir."})}});
 app.put("/api/apartments/:id",auth,writer,async(req,res)=>{try{const x=req.body,q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,owner_name=$3,tenant_name=$4,phone=$5,monthly_dues=$6 WHERE id=$7 AND deleted_at IS NULL RETURNING *",[x.block_id,x.flat_no,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,num(x.monthly_dues),req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Daire bulunamadı."});await log(req.user.id,"UPDATE","apartment",req.params.id,q.rows[0]);res.json(q.rows[0])}catch(e){res.status(400).json({error:"Daire güncellenemedi."})}});
+app.post("/api/apartments/archive-all",auth,admin,async(req,res)=>{
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const q=await client.query("UPDATE apartments SET active=false,deleted_at=NOW() WHERE deleted_at IS NULL RETURNING id");
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'ARCHIVE_ALL','apartments',NULL,$2)",[req.user.id,{count:q.rowCount}]);
+  await client.query("COMMIT");
+  res.json({message:q.rowCount+" daire listeden kaldırıldı. Aidat ve kasa geçmişi korundu.",archived:q.rowCount});
+ }catch(e){
+  await client.query("ROLLBACK");
+  console.error(e);res.status(500).json({error:"Daire listesi temizlenemedi."});
+ }finally{client.release()}
+});
 app.delete("/api/apartments/:id",auth,writer,async(req,res)=>{const id=Number(req.params.id),f=await db.query("SELECT EXISTS(SELECT 1 FROM transactions WHERE apartment_id=$1) OR EXISTS(SELECT 1 FROM dues_charges WHERE apartment_id=$1) AS yes",[id]);if(f.rows[0].yes){await db.query("UPDATE apartments SET active=false,deleted_at=NOW() WHERE id=$1",[id]);await log(req.user.id,"ARCHIVE","apartment",id);return res.json({message:"Finansal geçmiş korunarak arşivlendi."})}await db.query("DELETE FROM apartments WHERE id=$1",[id]);await log(req.user.id,"DELETE","apartment",id);res.json({message:"Daire silindi."})});
 app.get("/api/employees",auth,async(req,res)=>res.json((await db.query("SELECT * FROM employees ORDER BY active DESC,full_name")).rows));
 app.post("/api/employees",auth,writer,async(req,res)=>{const x=req.body;if(!clean(x.full_name))return res.status(400).json({error:"Personel adı gerekli."});const q=await db.query("INSERT INTO employees(full_name,job_title,phone,monthly_salary,start_date,notes) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[clean(x.full_name),clean(x.job_title)||null,clean(x.phone)||null,num(x.monthly_salary),validDate(x.start_date)?x.start_date:null,clean(x.notes)||null]);await log(req.user.id,"CREATE","employee",q.rows[0].id);res.status(201).json(q.rows[0])});
