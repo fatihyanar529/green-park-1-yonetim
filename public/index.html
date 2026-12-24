@@ -66,6 +66,125 @@ header{background:linear-gradient(110deg,#102c1d 0%,#1c432b 48%,#355f3a 100%);bo
 .chart-empty{display:flex;align-items:center;justify-content:center;min-height:190px;text-align:center;color:#8b9687;font-size:12px;border:1px dashed #dce5d7;border-radius:12px;padding:18px}
 @media(max-width:900px){.chart-grid{grid-template-columns:1fr}.donut-wrap{min-height:170px}}
 @media(max-width:560px){body{background-attachment:scroll}.chart-grid{gap:10px}.chart-panel{padding:14px}.donut-wrap{gap:12px}.donut{width:126px;height:126px;flex-basis:126px}.donut:after{inset:24px}.block-chart-row{grid-template-columns:52px 1fr 88px;gap:7px}.block-values{font-size:9px}}
+
+/* Full green identity refresh */
+:root{
+ --green:#075b35;--green2:#168447;--bg:#e6f5e9;--line:#c8e5d0;
+ --muted:#557766;--forest:#064b2d;--moss:#22a653;--sage:#a6e4b8;
+ --ink:#123e28;--gold:#c5df8b;
+}
+html{background:#dff1e3}
+body{
+ color:#123e28;
+ background:
+  radial-gradient(ellipse at 8% 8%,rgba(123,220,150,.58),transparent 31%),
+  radial-gradient(ellipse at 92% 13%,rgba(58,177,99,.30),transparent 29%),
+  radial-gradient(ellipse at 52% 100%,rgba(167,227,180,.68),transparent 42%),
+  linear-gradient(135deg,#d9f0df 0%,#edf8ed 42%,#d4edd9 100%);
+ background-attachment:fixed;
+}
+body:before{
+ opacity:.23;
+ background-image:radial-gradient(rgba(20,112,58,.52) .65px,transparent .65px);
+ background-size:19px 19px;
+}
+header{
+ background:linear-gradient(105deg,#034322 0%,#08733b 47%,#15974c 100%);
+ border-bottom:1px solid rgba(255,255,255,.22);
+ box-shadow:0 8px 30px rgba(4,78,37,.25);
+}
+.brand{color:#f4fff5}
+.subbrand{color:#d5f6dc}
+.userpill{background:rgba(226,255,231,.14);border-color:rgba(232,255,235,.25);color:#f0fff2}
+.welcome{
+ background:linear-gradient(110deg,#034b28 0%,#0b7139 52%,#23a852 100%);
+ border:1px solid rgba(255,255,255,.2);
+ box-shadow:0 17px 38px rgba(4,92,42,.24);
+}
+.welcome .eyebrow{color:#c4f1ce}
+.welcome p{color:#e0f9e5}
+.nav{
+ background:linear-gradient(110deg,#e2f4e6,#f4fbf3);
+ border:1px solid #bfe0c8;
+ box-shadow:0 7px 22px rgba(19,104,51,.10);
+}
+.nav button{color:#236b3d}
+.nav button:hover{background:#d3efd9;color:#075b35}
+.nav button.active{
+ background:linear-gradient(135deg,#087038,#20a34f);
+ color:#fff;
+ box-shadow:0 5px 13px rgba(12,112,52,.25);
+}
+.card,.panel{
+ background:linear-gradient(145deg,rgba(250,255,249,.97),rgba(232,248,235,.96));
+ border:1px solid #c7e5ce;
+ box-shadow:0 9px 26px rgba(14,91,43,.10);
+}
+.card{
+ background:linear-gradient(145deg,#f7fff7 0%,#e4f7e8 100%);
+}
+.card:after{
+ background:radial-gradient(circle,rgba(114,205,139,.38) 0%,rgba(180,232,190,.18) 67%,transparent 70%);
+}
+.metric-label{color:#47785a}
+.metric{color:#075b35}
+.metric-note{color:#668675}
+.panel h2{color:#075b35}
+.topline h1{color:#075b35}
+button{
+ background:linear-gradient(135deg,#08743a,#18a24e);
+ color:#fff;
+ box-shadow:0 4px 11px rgba(7,112,54,.20);
+}
+button:hover{filter:brightness(1.08);box-shadow:0 6px 15px rgba(7,112,54,.25)}
+button.secondary{
+ background:linear-gradient(135deg,#e0f4e4,#ccebd3);
+ border:1px solid #b7ddc2;
+ color:#126337;
+ box-shadow:none;
+}
+button.danger{background:linear-gradient(135deg,#9b3e37,#be5148);color:#fff}
+button.ghost{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.38);color:white;box-shadow:none}
+input,select,textarea{
+ background:#fbfffb;
+ border-color:#c6e0cc;
+ color:#153f29;
+}
+input:focus,select:focus,textarea:focus{
+ outline:3px solid rgba(49,173,91,.20);
+ border-color:#46a966;
+}
+.tablewrap{border-color:#d7eadb;background:#fafffa}
+th{background:#e8f6eb;color:#3d7650}
+td{color:#234b31}
+tr:hover td{background:#f0faf1}
+.badge{background:#d7f0dd;color:#126437}
+.badge.off{background:#f9e8e4;color:#98483e}
+.badge.gold{background:#eaf4d8;color:#557b30}
+.message{background:#dcf2e1;color:#125b32;border:1px solid #bce2c6}
+.message.error{background:#fae9e6;color:#8d302b;border-color:#efcfca}
+.login{
+ background:linear-gradient(145deg,#fbfffb,#e8f7eb);
+ border:1px solid #c4e1cb;
+ box-shadow:0 18px 50px rgba(8,91,42,.15);
+}
+.login h1{color:#075b35}
+.chart-subtitle{color:#5b8268}
+.chart-empty{background:#f4fbf5;border-color:#c8e5cf;color:#64836d}
+.donut:after{background:#f8fff8}
+.donut-center strong{color:#075b35}
+.donut-item{color:#4a7356}
+.donut-amount{color:#145c32}
+.block-track{background:#d8eddd}
+.block-paid{background:linear-gradient(90deg,#07803c,#37bb66)}
+.chart-legend{color:#4b7358}
+#today{background:#eff9f0;border-color:#c8e4cf;color:#39704b}
+@media(max-width:560px){
+ body{background-attachment:scroll}
+ .nav{background:#e6f5e9}
+ .card,.panel{box-shadow:0 5px 17px rgba(14,91,43,.08)}
+}
+
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
