@@ -662,13 +662,13 @@ window.editApt=id=>{const a=apartments.find(x=>Number(x.id)===Number(id));if(!a)
 $("aptForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.block_id=Number(x.block_id);x.flat_no=Number(x.flat_no);x.monthly_dues=Number(x.monthly_dues||0);await api("/apartments"+(aptEditId?"/"+aptEditId:""),{method:aptEditId?"PUT":"POST",body:JSON.stringify(x)});$("aptForm").classList.add("hidden");await loadAll();toast("Daire kaydedildi.")}catch(z){toast(z.message,true)}};
 function parseRosterCsv(text){
  const rows=[];let row=[],field="",quoted=false;
- text=String(text||"").replace(/^\\uFEFF/,"");
+ text=String(text||"").replace(/^\uFEFF/,"");
  for(let i=0;i<text.length;i++){
   const ch=text[i];
   if(ch==='"'){
    if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted;
   }else if(ch===","&&!quoted){row.push(field);field=""}
-  else if((ch==="\\n"||ch==="\\r")&&!quoted){if(ch==="\\r"&&text[i+1]==="\\n")i++;row.push(field);if(row.some(v=>String(v).trim()))rows.push(row);row=[];field=""}
+  else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(field);if(row.some(v=>String(v).trim()))rows.push(row);row=[];field=""}
   else field+=ch;
  }
  if(field.length||row.length){row.push(field);rows.push(row)}
@@ -680,7 +680,7 @@ $("apartmentCsvFile").onchange=async e=>{
  try{
   const rows=parseRosterCsv(await file.text());
   if(rows.length<2)throw new Error("CSV dosyasında kayıt bulunamadı.");
-  const headers=rows.shift().map(x=>String(x).trim().replace(/^\\uFEFF/,"").toLocaleLowerCase("tr-TR"));
+  const headers=rows.shift().map(x=>String(x).trim().replace(/^\uFEFF/,"").toLocaleLowerCase("tr-TR"));
   const col=name=>headers.indexOf(name);
   const ix={block:col("blok"),flat:col("daire"),floor:col("kat"),name:col("isim"),phone:col("telefon"),type:col("durum")};
   if(Object.values(ix).some(v=>v<0))throw new Error("CSV başlıkları Blok, Daire, Kat, İsim, Telefon, Durum olmalı.");
