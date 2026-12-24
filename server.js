@@ -263,6 +263,7 @@ app.get("/api/dues-sharing",auth,async(req,res)=>{
 app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
  const period=req.body.period;
  if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(period>="2026-12")return res.status(400).json({error:"Aralık 2026 ve sonrasında sabit aidat tarifesi geçerlidir. Aylık gider paylaşımı aidat tutarlarını değiştiremez."});
  const client=await db.connect();
  try{
   await client.query("BEGIN");
