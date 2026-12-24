@@ -191,6 +191,33 @@ app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
  }catch(e){await client.query("ROLLBACK");res.status(400).json({error:e.message||"Paylaşım uygulanamadı."})}
  finally{client.release()}
 });
+
+app.get("/api/notices",auth,async(req,res)=>{
+ try{
+  const q=await db.query("SELECT id,notice_type,priority,title,body,created_at FROM site_notices WHERE is_active=true ORDER BY created_at DESC,id DESC LIMIT 100");
+  res.json(q.rows);
+ }catch(e){console.error(e);res.status(500).json({error:"Duyurular yüklenemedi."})}
+});
+app.post("/api/notices",auth,writer,async(req,res)=>{
+ try{
+  const x=req.body||{},type=clean(x.notice_type),priority=clean(x.priority),title=clean(x.title),body=clean(x.body);
+  if(!["Duyuru","Arıza","Uyarı"].includes(type))return res.status(400).json({error:"Bildirim türünü seçin."});
+  if(!["Normal","Önemli","Acil"].includes(priority))return res.status(400).json({error:"Önem durumunu seçin."});
+  if(!title||title.length>140)return res.status(400).json({error:"Başlık 1–140 karakter arasında olmalı."});
+  if(!body||body.length>2500)return res.status(400).json({error:"Açıklama 1–2500 karakter arasında olmalı."});
+  const q=await db.query("INSERT INTO site_notices(notice_type,priority,title,body,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id,notice_type,priority,title,body,created_at",[type,priority,title,body,req.user.id]);
+  await log(req.user.id,"CREATE","site_notice",q.rows[0].id,{notice_type:type,priority,title});
+  res.status(201).json(q.rows[0]);
+ }catch(e){console.error(e);res.status(500).json({error:"Bildirim yayınlanamadı."})}
+});
+app.delete("/api/notices/:id",auth,writer,async(req,res)=>{
+ try{
+  const q=await db.query("UPDATE site_notices SET is_active=false,closed_at=NOW() WHERE id=$1 AND is_active=true RETURNING id,title",[req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:"Aktif bildirim bulunamadı."});
+  await log(req.user.id,"CLOSE","site_notice",req.params.id,{title:q.rows[0].title});
+  res.json({message:"Bildirim Genel Bakış ekranından kaldırıldı."});
+ }catch(e){console.error(e);res.status(500).json({error:"Bildirim kapatılamadı."})}
+});
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
 (async()=>{await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"))})().catch(e=>{console.error(e);process.exit(1)});
