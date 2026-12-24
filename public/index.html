@@ -185,15 +185,35 @@ tr:hover td{background:#f0faf1}
  .card,.panel{box-shadow:0 5px 17px rgba(14,91,43,.08)}
 }
 
+
+/* Side navigation layout */
+@media(min-width:901px){
+ .workspace-layout{display:grid;grid-template-columns:205px minmax(0,1fr);gap:18px;align-items:start}
+ .workspace-layout>.nav{position:sticky;top:92px;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;padding:10px;border-radius:15px;max-height:calc(100vh - 112px);overflow-y:auto}
+ .workspace-layout>.nav button{width:100%;text-align:left;padding:12px 13px;white-space:normal}
+ .workspace-pages{min-width:0}
+}
+@media(max-width:900px){
+ .workspace-layout{display:block}
+ .workspace-layout>.nav{position:static;display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;margin-bottom:16px;scrollbar-width:thin}
+ .workspace-layout>.nav button{flex:0 0 auto;white-space:nowrap}
+ .workspace-pages{min-width:0}
+}
+@media(max-width:560px){
+ .workspace-layout>.nav{padding:7px}
+ .workspace-layout>.nav button{font-size:11px;padding:9px 11px}
+}
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
 <main id="app" class="wrap hidden">
 <section class="welcome"><img src="/green-park-logo.svg" alt="Green Park 1 Sitesi"><div><div class="eyebrow">GREEN PARK 1 SİTESİ · YÖNETİM PORTALI</div><h2>Yeşil bir yaşam, huzurlu bir yuva.</h2><p>Site yönetimi, aidat takibi ve ortak yaşam alanlarına ilişkin tüm işlemleriniz tek merkezde, güvenli ve düzenli.</p></div></section>
 <div class="topline"><div><h1 id="pageTitle">Genel Bakış</h1><div class="muted small" id="pageDesc">Green Park 1 Site Yönetimi</div></div><div class="inline"><span id="today" class="muted small"></span></div></div>
+<div class="workspace-layout">
 <nav class="nav" id="nav">
 <button data-page="dashboard" class="active">Genel Bakış</button><button data-page="apartments">Daireler</button><button data-page="dues">Aidat</button><button data-page="dues-sharing">Aylık Paylaşım</button><button data-page="cash">Kasa</button><button data-page="common">Ortak Gider</button><button data-page="assets">Demirbaş</button><button data-page="employees">Personel</button><button data-page="users" id="usersNav">Kullanıcılar</button><button data-page="profile">Parola</button>
 </nav>
+<div class="workspace-pages">
 <section id="page-dashboard" class="page">
 <div class="cards">
 <div class="card"><div class="metric-label">Toplam daire</div><div class="metric" id="mApartments">—</div><div class="metric-note">Aktif daire: <b id="mActive">—</b></div></div>
@@ -275,6 +295,8 @@ tr:hover td{background:#f0faf1}
 <section id="page-users" class="page hidden"><div class="panel"><h2>Yeni kullanıcı ekle</h2><form id="userForm"><div class="formgrid"><div class="field"><label>Kullanıcı adı</label><input name="username" minlength="3" required></div><div class="field"><label>Geçici parola (en az 10 karakter)</label><input name="password" type="password" minlength="10" required></div><div class="field"><label>Yetki</label><select name="role"><option value="manager">Yönetici yardımcısı</option><option value="staff">Personel</option><option value="viewer">Sadece görüntüleme</option><option value="admin">Yönetici</option></select></div></div><button>Kullanıcı oluştur</button></form><p class="muted small">Parolayı kullanıcıya güvenli yoldan iletin; ilk girişten sonra değiştirmesini isteyin.</p></div>
 <div class="panel"><h2>Kullanıcılar</h2><div class="tablewrap"><table><thead><tr><th>Kullanıcı</th><th>Yetki</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="userRows"></tbody></table></div></div></section>
 <section id="page-profile" class="page hidden"><div class="panel" style="max-width:650px"><h2>Kendi parolanı değiştir</h2><form id="passwordForm"><div class="formgrid two"><div class="field"><label>Mevcut parola</label><input name="currentPassword" type="password" required></div><div class="field"><label>Yeni parola (en az 10 karakter)</label><input name="newPassword" type="password" minlength="10" required></div></div><button>Parolayı değiştir</button></form><div id="profileMsg"></div></div></section>
+</div>
+</div>
 <div id="toast" class="message hidden"></div>
 </main>
 <script>
