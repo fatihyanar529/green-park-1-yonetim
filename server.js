@@ -235,6 +235,14 @@ app.delete("/api/notices/:id",auth,writer,async(req,res)=>{
   res.json({message:"Bildirim Genel Bakış ekranından kaldırıldı."});
  }catch(e){console.error(e);res.status(500).json({error:"Bildirim kapatılamadı."})}
 });
+app.delete("/api/notices/:id/permanent",auth,writer,async(req,res)=>{
+ try{
+  const q=await db.query("DELETE FROM site_notices WHERE id=$1 RETURNING id,title,notice_type,image_data IS NOT NULL AS had_image",[req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:"Duyuru bulunamadı."});
+  await log(req.user.id,"DELETE","site_notice",req.params.id,{title:q.rows[0].title,notice_type:q.rows[0].notice_type,had_image:q.rows[0].had_image});
+  res.json({message:"Duyuru ve varsa fotoğrafı kalıcı olarak silindi."});
+ }catch(e){console.error(e);res.status(500).json({error:"Duyuru silinemedi."})}
+});
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
 (async()=>{await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"))})().catch(e=>{console.error(e);process.exit(1)});
