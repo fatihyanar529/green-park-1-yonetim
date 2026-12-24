@@ -237,7 +237,53 @@ tr:hover td{background:#f0faf1}
 .notice-preview{margin-top:9px;max-width:320px;border:1px solid #cde4d2;border-radius:10px;overflow:hidden}
 .notice-preview img{display:block;width:100%;max-height:190px;object-fit:contain}
 
-\n.notice-file-input{display:block;width:100%;padding:11px;background:#f4fbf5;border:1px solid #bcdcc4;border-radius:10px;color:#174b2e;cursor:pointer}\n.notice-file-input::file-selector-button{margin-right:12px;padding:9px 14px;border:0;border-radius:8px;background:linear-gradient(135deg,#08743a,#18a24e);color:#fff;font-weight:700;cursor:pointer}\n</style></head><body>
+\n.notice-file-input{display:block;width:100%;padding:11px;background:#f4fbf5;border:1px solid #bcdcc4;border-radius:10px;color:#174b2e;cursor:pointer}\n.notice-file-input::file-selector-button{margin-right:12px;padding:9px 14px;border:0;border-radius:8px;background:linear-gradient(135deg,#08743a,#18a24e);color:#fff;font-weight:700;cursor:pointer}\n
+/* Green Park 1: vivid green photo backdrop + blue controls */
+html,body{min-height:100%}
+body{
+ background-image:
+  linear-gradient(125deg,rgba(4,62,29,.58),rgba(7,79,37,.42)),
+  url("https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=2200&q=85");
+ background-size:cover;
+ background-position:center center;
+ background-repeat:no-repeat;
+ background-attachment:fixed;
+}
+body:before{opacity:.07}
+button:not(.danger):not(.ghost){
+ background:linear-gradient(135deg,#0758c7 0%,#2784f4 100%);
+ color:#fff;
+ box-shadow:0 4px 12px rgba(5,76,177,.25);
+}
+button:not(.danger):not(.ghost):hover{
+ background:linear-gradient(135deg,#064aa9 0%,#176ddd 100%);
+ box-shadow:0 7px 17px rgba(5,76,177,.3);
+}
+button.secondary{
+ background:linear-gradient(135deg,#edf5ff 0%,#d9eaff 100%);
+ border:1px solid #bad4f5;
+ color:#124b98;
+ box-shadow:none;
+}
+button.secondary:hover{background:#cfe3ff;color:#0b3e83}
+.nav{
+ background:rgba(235,247,255,.94);
+ border-color:#c5dcf5;
+}
+.nav button{color:#205b9f}
+.nav button:hover{background:#d9ebff;color:#104c91}
+.nav button.active{
+ background:linear-gradient(135deg,#0758c7,#2784f4);
+ color:#fff;
+ box-shadow:0 5px 13px rgba(5,76,177,.28);
+}
+input:focus,select:focus,textarea:focus{
+ outline:3px solid rgba(39,132,244,.22);
+ border-color:#438fe8;
+}
+@media(max-width:560px){body{background-attachment:scroll;background-position:center top}}
+
+</style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
 <main id="app" class="wrap hidden">
