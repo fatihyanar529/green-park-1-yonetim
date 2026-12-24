@@ -41,6 +41,31 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 .tablewrap{border:1px solid #e9eee7;border-radius:11px}th{background:#f6f8f4;color:#71806e;font-size:10px;letter-spacing:.8px}td{color:#3c4c3d;padding:12px 11px}tr:hover td{background:#fbfcf9}.badge{background:#eaf2e7;color:#386144}.badge.off{background:#f8eae7;color:#984a42}
 .login{border:1px solid #e1e8dd;border-radius:19px;box-shadow:0 20px 55px #18351c12;padding:30px}.login h1{color:#21452d}.login button{padding:12px}.welcome{background:linear-gradient(112deg,#173b27 0%,#28583a 65%,#426e48 100%);border:1px solid #d6e2ce;box-shadow:0 12px 30px #193b2520;border-radius:19px;padding:25px 30px;min-height:175px;gap:25px}.welcome img{width:126px;height:126px;border:3px solid #e5ecd9;box-shadow:0 5px 18px #06190c45}.welcome h2{font-family:Georgia,serif;font-size:25px;letter-spacing:.3px}.welcome p{max-width:560px}.welcome .eyebrow{letter-spacing:2.3px}#today{padding:8px 12px;border:1px solid #e1e8dc;border-radius:9px;background:#fff;color:#6e7d6b}
 @media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:0 15px}}@media(max-width:560px){header{padding:11px 13px}.brandlogo{width:45px;height:45px}.brand{font-size:14px}.subbrand{font-size:8px;letter-spacing:.8px}.wrap{margin:18px auto;padding:0 11px}.topline h1{font-size:23px}.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.nav button{padding:10px 4px;font-size:11px}.cards{gap:9px}.card{padding:14px;min-height:105px}.metric{font-size:21px}.metric-label{font-size:9px}.panel{padding:14px}.welcome{padding:16px;gap:13px;min-height:125px}.welcome img{width:76px;height:76px}.welcome h2{font-size:17px}.welcome p{font-size:11px}.welcome .eyebrow{font-size:8px}}
+
+/* Lively executive dashboard theme */
+:root{--forest:#173e29;--moss:#477a4d;--sage:#a7bc88;--gold:#c7a96a;--ink:#20372a}
+body{background:radial-gradient(ellipse at 8% 3%,rgba(177,201,145,.30),transparent 28%),radial-gradient(ellipse at 92% 12%,rgba(199,169,106,.18),transparent 25%),radial-gradient(ellipse at 50% 100%,rgba(216,228,204,.48),transparent 38%),linear-gradient(145deg,#f0f5ec 0%,#f8f8f2 45%,#eef3e9 100%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.18;background-image:radial-gradient(#68835c .6px,transparent .6px);background-size:18px 18px}
+header{background:linear-gradient(110deg,#102c1d 0%,#1c432b 48%,#355f3a 100%);border-bottom:1px solid rgba(255,255,255,.18)}
+.welcome{background:linear-gradient(112deg,#102f1d 0%,#245437 58%,#527c4b 100%);box-shadow:0 16px 38px rgba(24,62,35,.20);border:1px solid rgba(255,255,255,.14)}
+.card,.panel{background:rgba(255,255,252,.94);backdrop-filter:blur(8px);border-color:rgba(206,220,198,.88);box-shadow:0 9px 28px rgba(37,69,39,.075)}
+.card{border-radius:17px}.panel{border-radius:17px}.card:after{background:radial-gradient(circle,#e4edda 0%,#eff4e9 68%,transparent 70%)}
+.chart-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:16px;margin:0 0 16px}.chart-panel{min-width:0}
+.chart-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}.chart-subtitle{font-size:11px;color:#82907d}
+.chart-svg{width:100%;height:auto;display:block;overflow:visible}.chart-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#687968;margin-top:8px}
+.legend-key{display:inline-flex;align-items:center;gap:6px}.legend-dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.donut-wrap{display:flex;align-items:center;gap:18px;min-height:220px}.donut{width:156px;height:156px;border-radius:50%;flex:0 0 156px;position:relative;box-shadow:inset 0 0 0 1px rgba(33,62,37,.06)}
+.donut:after{content:"";position:absolute;inset:29px;border-radius:50%;background:#fffefa;box-shadow:0 2px 8px rgba(27,55,31,.08)}
+.donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:1;pointer-events:none}
+.donut-center strong{font-size:17px;color:#24452c}.donut-center span{font-size:9px;color:#7d8878;text-transform:uppercase;letter-spacing:.8px}
+.donut-legend{flex:1;min-width:0;display:grid;gap:9px}.donut-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#647361}
+.donut-label{display:flex;align-items:center;gap:7px;min-width:0}.donut-label span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.donut-amount{font-weight:700;color:#3a513c;white-space:nowrap}
+.block-chart-list{display:grid;gap:13px}.block-chart-row{display:grid;grid-template-columns:72px 1fr 112px;gap:12px;align-items:center}
+.block-name{font-size:12px;font-weight:750;color:#36533a}.block-track{height:11px;background:#edf1e9;border-radius:20px;overflow:hidden;display:flex}
+.block-paid{height:100%;background:linear-gradient(90deg,#467a4b,#7da66b);border-radius:20px}.block-values{text-align:right;font-size:10px;color:#788576;white-space:nowrap}
+.chart-empty{display:flex;align-items:center;justify-content:center;min-height:190px;text-align:center;color:#8b9687;font-size:12px;border:1px dashed #dce5d7;border-radius:12px;padding:18px}
+@media(max-width:900px){.chart-grid{grid-template-columns:1fr}.donut-wrap{min-height:170px}}
+@media(max-width:560px){body{background-attachment:scroll}.chart-grid{gap:10px}.chart-panel{padding:14px}.donut-wrap{gap:12px}.donut{width:126px;height:126px;flex-basis:126px}.donut:after{inset:24px}.block-chart-row{grid-template-columns:52px 1fr 88px;gap:7px}.block-values{font-size:9px}}
 </style></head><body>
 <header><div class="brandline"><img class="brandlogo" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -58,6 +83,21 @@ input,select,textarea{border-color:#dfe6dc;border-radius:9px;background:#fcfdfb}
 <div class="card"><div class="metric-label">Toplam gelir</div><div class="metric" id="mIncome">—</div></div>
 <div class="card"><div class="metric-label">Toplam gider</div><div class="metric" id="mExpense">—</div></div>
 <div class="card"><div class="metric-label">Personel / demirbaş</div><div class="metric" id="mPeople">—</div><div class="metric-note">Aktif personel · aktif demirbaş adedi</div></div>
+</div>
+<div class="chart-grid">
+ <div class="panel chart-panel">
+  <div class="chart-title"><div><h2>Gelir ve gider trendi</h2><div class="chart-subtitle">Son 6 ayın kasa hareketleri</div></div><span class="badge">6 AY</span></div>
+  <div id="cashTrendChart"><div class="chart-empty">Grafik verileri yükleniyor…</div></div>
+  <div class="chart-legend"><span class="legend-key"><i class="legend-dot" style="background:#3e7650"></i>Gelir</span><span class="legend-key"><i class="legend-dot" style="background:#c3a66a"></i>Gider</span></div>
+ </div>
+ <div class="panel chart-panel">
+  <div class="chart-title"><div><h2>Gider dağılımı</h2><div class="chart-subtitle">İçinde bulunulan ay</div></div><span class="badge">KATEGORİ</span></div>
+  <div id="expenseDonutChart"><div class="chart-empty">Grafik verileri yükleniyor…</div></div>
+ </div>
+</div>
+<div class="panel chart-panel" style="margin-bottom:16px">
+ <div class="chart-title"><div><h2>Blok bazlı aidat durumu</h2><div class="chart-subtitle">Bu ay tahakkuk eden aidatların tahsilat görünümü</div></div><span class="badge">A–D BLOKLARI</span></div>
+ <div id="blockDuesChart"><div class="chart-empty">Grafik verileri yükleniyor…</div></div>
 </div>
 <div class="panel"><div class="panelhead"><h2>Son işlemler</h2><button class="secondary" onclick="loadActivity()">Yenile</button></div><div id="activityTable" class="muted small">Yükleniyor…</div></div>
 </section>
@@ -139,11 +179,33 @@ async function start(){try{const d=await api("/me");me=d.user;showApp()}catch{lo
 const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],"dues-sharing":["Aylık Aidat Paylaşımı","Aylık giderlerin dairelere dağıtımı"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
 function switchPage(page){if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="dues-sharing")loadDuesSharing();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)switchPage(b.dataset.page)};
-async function loadAll(){try{const [d,b,a]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments")]);blocks=b;apartments=a;
+async function loadAll(){try{const [d,b,a,chartData]=await Promise.all([api("/dashboard"),api("/blocks"),api("/apartments"),api("/dashboard/charts")]);blocks=b;apartments=a;renderDashboardCharts(chartData);
 $("mApartments").textContent=d.apartments.total;$("mActive").textContent=d.apartments.active;$("mBalance").textContent=money(d.balance);$("mOutstanding").textContent=money(d.outstanding);$("mIncome").textContent=money(d.income);$("mExpense").textContent=money(d.expense);$("mPeople").textContent=d.employees+" personel · "+Number(d.assets.count||0)+" demirbaş";
 $("aptFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("aptBlock").innerHTML=b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");$("bulkBlockFilter").innerHTML='<option value="">Tüm bloklar</option>'+b.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' Blok</option>').join("");
 $("payApartment").innerHTML=a.map(x=>'<option value="'+x.id+'">'+esc(x.block_name)+' Blok · '+x.flat_no+' No</option>').join("");renderApts();loadActivity();
 }catch(e){toast(e.message,true)}}
+function renderDashboardCharts(data){renderCashTrend(data.monthly||[]);renderExpenseDonut(data.expenseCategories||[]);renderBlockDues(data.blocks||[])}
+function renderCashTrend(rows){
+ const root=$("cashTrendChart");if(!rows.length){root.innerHTML='<div class="chart-empty">Henüz grafik verisi bulunmuyor.</div>';return}
+ const W=720,H=255,L=58,R=18,T=15,B=42,plotW=W-L-R,plotH=H-T-B,max=Math.max(1,...rows.flatMap(x=>[Number(x.income),Number(x.expense)])),step=Math.ceil(max/4/1000)*1000||1,axisMax=step*4,y=v=>T+plotH-(v/axisMax)*plotH;
+ let svg='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son altı ayın gelir ve gider sütun grafiği">';
+ for(let n=0;n<=4;n++){const val=step*n,yy=y(val);svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e8eee5" stroke-width="1"/><text x="'+(L-10)+'" y="'+(yy+4)+'" font-size="10" text-anchor="end" fill="#8a9685">'+(val>=1000?(val/1000).toLocaleString("tr-TR")+'b':val)+'</text>'}
+ const group=plotW/rows.length,bw=Math.min(24,group*.24);
+ rows.forEach((x,i)=>{const center=L+group*i+group/2,iv=Number(x.income),ev=Number(x.expense),ih=Math.max(0,plotH*iv/axisMax),eh=Math.max(0,plotH*ev/axisMax);
+ svg+='<rect x="'+(center-bw-3)+'" y="'+y(iv)+'" width="'+bw+'" height="'+ih+'" rx="5" fill="#3e7650"><title>'+esc(x.label)+' gelir: '+money(iv)+'</title></rect><rect x="'+(center+3)+'" y="'+y(ev)+'" width="'+bw+'" height="'+eh+'" rx="5" fill="#c3a66a"><title>'+esc(x.label)+' gider: '+money(ev)+'</title></rect><text x="'+center+'" y="'+(H-15)+'" font-size="11" text-anchor="middle" fill="#748271">'+esc(x.label)+'</text>'});
+ svg+='</svg>';root.innerHTML=svg;
+}
+function renderExpenseDonut(rows){
+ const root=$("expenseDonutChart"),colors=["#376b45","#86a66d","#c3a66a","#6b8e91","#a5b8a0","#8a7752","#b7c9a2","#8f9f7e"],total=rows.reduce((s,x)=>s+Number(x.amount),0);
+ if(!rows.length||total<=0){root.innerHTML='<div class="chart-empty">Bu ay henüz gider kaydı yok.</div>';return}
+ let cursor=0;const slices=rows.map((x,i)=>{const start=cursor;cursor+=Number(x.amount)/total*100;return colors[i%colors.length]+' '+start.toFixed(2)+'% '+cursor.toFixed(2)+'%'}).join(",");
+ const list=rows.map((x,i)=>'<div class="donut-item"><div class="donut-label"><i class="legend-dot" style="background:'+colors[i%colors.length]+'"></i><span>'+esc(x.category)+'</span></div><span class="donut-amount">'+money(x.amount)+'</span></div>').join("");
+ root.innerHTML='<div class="donut-wrap"><div class="donut" style="background:conic-gradient('+slices+')"><div class="donut-center"><strong>'+money(total)+'</strong><span>Toplam gider</span></div></div><div class="donut-legend">'+list+'</div></div>';
+}
+function renderBlockDues(rows){
+ const root=$("blockDuesChart");if(!rows.length||rows.every(x=>Number(x.billed)===0)){root.innerHTML='<div class="chart-empty">Bu ay için henüz aidat tahakkuku bulunmuyor.</div>';return}
+ root.innerHTML='<div class="block-chart-list">'+rows.map(x=>{const billed=Number(x.billed),paid=Number(x.paid),remaining=Number(x.remaining),pct=billed?Math.max(0,Math.min(100,paid/billed*100)):0;return '<div class="block-chart-row"><div class="block-name">'+esc(x.name)+' Blok</div><div><div class="block-track"><span class="block-paid" style="width:'+pct.toFixed(1)+'%"></span></div><div class="chart-subtitle" style="margin-top:5px">Tahsilat '+pct.toFixed(0)+'% · Kalan '+money(remaining)+'</div></div><div class="block-values">'+money(paid)+' / '+money(billed)+'</div></div>'}).join("")+'</div><div class="chart-legend"><span class="legend-key"><i class="legend-dot" style="background:#467a4b"></i>Tahsil edildi</span><span class="legend-key"><i class="legend-dot" style="background:#d6c18e"></i>Kalan borç</span></div>';
+}
 async function loadActivity(){try{const rows=await api("/activity");$("activityTable").innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th><th>Bölüm</th></tr></thead><tbody>'+rows.slice(0,12).map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString("tr-TR")+'</td><td>'+esc(x.username)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_type)+'</td></tr>').join("")+'</tbody></table></div>':'Henüz işlem yok.'}catch(e){$("activityTable").textContent=e.message}}
 function renderApts(){const filter=$("aptFilter").value,term=$("aptSearch").value.toLocaleLowerCase("tr-TR");const list=apartments.filter(a=>(!filter||String(a.block_id)===filter)&&[a.block_name,a.flat_no,a.owner_name,a.tenant_name].join(" ").toLocaleLowerCase("tr-TR").includes(term));$("aptRows").innerHTML=list.length?list.map(a=>'<tr><td>'+esc(a.block_name)+'</td><td>'+a.flat_no+'</td><td>'+esc(a.owner_name)+'</td><td>'+esc(a.tenant_name)+'</td><td>'+money(a.monthly_dues)+'</td><td><div class="actions"><button class="secondary" onclick="editApt('+a.id+')">Düzenle</button><button class="danger" onclick="deleteApt('+a.id+')">Sil</button></div></td></tr>').join(""):'<tr><td colspan="6" class="empty">Daire bulunamadı.</td></tr>'}
 $("aptFilter").onchange=renderApts;$("aptSearch").oninput=renderApts;
