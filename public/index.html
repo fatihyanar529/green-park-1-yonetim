@@ -553,7 +553,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function toast(msg,bad=false){$("toast").textContent=msg;$("toast").className="message"+(bad?" error":"");setTimeout(()=>$("toast").classList.add("hidden"),5000)}
 async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"İşlem başarısız.");return d}
 function formData(form){return Object.fromEntries(new FormData(form))}
-function writerUI(){const canWrite=me?.role==="admin";document.querySelectorAll("[data-write]").forEach(b=>b.classList.toggle("hidden",!canWrite));document.querySelectorAll("#cashForm input,#cashForm select,#cashForm textarea,#commonForm input,#commonForm select,#commonForm textarea,#assetForm input,#assetForm select,#assetForm textarea,#employeeForm input,#employeeForm select,#employeeForm textarea,#paymentForm input,#paymentForm select,#paymentForm textarea").forEach(x=>x.disabled=!canWrite);document.querySelectorAll("#cashForm button,#commonForm button,#assetForm button,#employeeForm button,#paymentForm button").forEach(x=>x.disabled=!canWrite);$("employeePermissionMessage")?.classList.toggle("hidden",canWrite)}
+function writerUI(){const canWrite=me?.role==="admin";document.querySelectorAll("[data-write]").forEach(b=>b.classList.toggle("hidden",!canWrite));document.querySelectorAll("#cashForm input,#cashForm select,#cashForm textarea,#commonForm input,#commonForm select,#commonForm textarea,#assetForm input,#assetForm select,#assetForm textarea,#employeeForm input,#employeeForm select,#employeeForm textarea,#paymentForm input,#paymentForm select,#paymentForm textarea,#bulkPaymentForm input,#bulkPaymentForm select,#bulkPaymentForm textarea,#bulkBlockFilter,#bulkSearch,#bulkSelectAll,#bulkFillRemaining,#bulkClear,#bulkMaster").forEach(x=>x.disabled=!canWrite);document.querySelectorAll("#cashForm button,#commonForm button,#assetForm button,#employeeForm button,#paymentForm button,#bulkPaymentForm button").forEach(x=>x.disabled=!canWrite);if($("paymentForm"))$("paymentForm").closest(".panel").classList.toggle("hidden",!canWrite);$("bulkPaymentPanel")?.classList.toggle("hidden",!canWrite);$("employeePermissionMessage")?.classList.toggle("hidden",canWrite)}
 function adminUI(){document.querySelectorAll("[data-admin-only]").forEach(b=>b.classList.toggle("hidden",me?.role!=="admin"))}
 function showApp(){ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").classList.remove("hidden");$("who").textContent=me.username+" · "+roleName(me.role);$("usersNav").classList.toggle("hidden",me.role!=="admin");writerUI();adminUI();loadAll()}
 function roleName(r){return ({admin:"Yönetici",manager:"Yönetici yardımcısı",staff:"Personel",viewer:"Görüntüleme"})[r]||r}
@@ -789,7 +789,7 @@ async function loadDues(){
    renderThreeUnpaidRows(risk.items||[]);
   }catch(riskError){$("threeUnpaidCount").textContent="YÜKLENEMEDİ";$("threeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(riskError.message)+'</td></tr>'}
   renderBulkRows();
-  $("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr class="'+(threeUnpaidIds.has(Number(x.apartment_id))?'two-unpaid-row':'')+'"><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';
+  const canCollect=me?.role==="admin";$("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr class="'+(threeUnpaidIds.has(Number(x.apartment_id))?'two-unpaid-row':'')+'"><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?(canCollect?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="muted small">Yalnızca görüntüleme</span>'):'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';
   const sum=duesItems.reduce((s,x)=>({due:s.due+Number(x.amount),paid:s.paid+Number(x.paid),balance:s.balance+Number(x.balance)}),{due:0,paid:0,balance:0});
   $("duesSummary").textContent="Toplam tahakkuk: "+money(sum.due)+" · Tahsilat: "+money(sum.paid)+" · Kalan: "+money(sum.balance);
   const pays=await api("/dues/payments");
@@ -798,6 +798,7 @@ async function loadDues(){
 }
 $("duesPeriod").onchange=loadDues;$("generateDues").onclick=async()=>{try{const d=await api("/dues/generate",{method:"POST",body:JSON.stringify({period:$("duesPeriod").value})});toast(d.message);await loadDues()}catch(e){toast(e.message,true)}};
 window.quickPay=async(id,balance)=>{
+ if(me?.role!=="admin")return toast("Bu hesap sadece görüntüleme yetkisine sahip. Aidat tahsilatı yapamaz.",true);
  const apt=duesItems.find(x=>Number(x.apartment_id)===Number(id));
  if(!apt)return toast("Daire bilgisi bulunamadı. Listeyi yenileyip tekrar deneyin.",true);
  const period=$("duesPeriod").value||month;
@@ -812,7 +813,7 @@ window.quickPay=async(id,balance)=>{
   await loadDues();await loadAll();
  }catch(e){toast(e.message,true)}
 };
-$("paymentForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.apartment_id=Number(x.apartment_id);x.amount=Number(x.amount);await api("/dues/payments",{method:"POST",body:JSON.stringify(x)});e.target.elements.amount.value="";e.target.elements.notes.value="";toast("Aidat tahsilatı kaydedildi ve kasaya işlendi.");await loadDues();await loadAll()}catch(z){toast(z.message,true)}};
+$("paymentForm").onsubmit=async e=>{e.preventDefault();if(me?.role!=="admin")return toast("Bu hesap aidat tahsilatı yapamaz.",true);try{const x=formData(e.target);x.apartment_id=Number(x.apartment_id);x.amount=Number(x.amount);await api("/dues/payments",{method:"POST",body:JSON.stringify(x)});e.target.elements.amount.value="";e.target.elements.notes.value="";toast("Aidat tahsilatı kaydedildi ve kasaya işlendi.");await loadDues();await loadAll()}catch(z){toast(z.message,true)}};
 async function loadDuesSharing(){
  try{
   const period=$("sharingPeriod").value||month;
