@@ -403,6 +403,9 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 .two-unpaid-panel{border:2px solid #d92d20!important;background:linear-gradient(135deg,#fff8f7,#fff)!important;box-shadow:0 8px 26px rgba(180,35,24,.10)!important}.two-unpaid-panel h2{color:#a51d16!important;font-weight:850;letter-spacing:.2px}.two-unpaid-note{color:#a33b34;font-size:12px;margin-top:4px}.two-unpaid-count{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:999px;background:#b42318;color:#fff;font-size:11px;font-weight:850;letter-spacing:.5px;white-space:nowrap}.two-unpaid-row td{background:#fff0ef!important;color:#9f211b!important;border-bottom-color:#f4c7c3!important}.two-unpaid-row td:first-child{border-left:4px solid #c62828}.two-unpaid-row:hover td{background:#ffe5e3!important}
 
 .nav button{display:inline-flex;align-items:center;justify-content:center;gap:7px}.nav-icon{font-size:25px;line-height:1;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}@media(max-width:560px){.nav button{gap:5px;min-height:58px;flex-direction:column}.nav-icon{font-size:27px}}
+
+/* Large site dues IBAN card */
+.site-iban-card{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:25px 28px;margin:0 0 18px;border:2px solid #79c98e;border-radius:18px;background:linear-gradient(115deg,#064b2d,#087b3e 58%,#18a653);color:#fff;box-shadow:0 12px 28px rgba(5,91,43,.22)}.site-iban-copy{min-width:0}.site-iban-kicker{font-size:12px;font-weight:800;letter-spacing:1.7px;color:#c9f4d2;margin-bottom:7px}.site-iban-name{font-size:20px;font-weight:800;margin-bottom:10px}.site-iban-number{font-size:clamp(19px,3vw,30px);font-weight:850;letter-spacing:1.2px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.site-iban-hint{font-size:12px;color:#d9f6df;margin-top:8px}.site-iban-card button{flex:0 0 auto;background:#fff;color:#075b35;font-size:16px;font-weight:850;padding:15px 22px;border-radius:12px;box-shadow:0 4px 12px #003d1d35}.site-iban-card button:hover{background:#e9ffed}@media(max-width:600px){.site-iban-card{display:block;padding:20px 17px}.site-iban-name{font-size:18px}.site-iban-number{font-size:20px;letter-spacing:.5px}.site-iban-card button{width:100%;margin-top:15px}}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -443,6 +446,8 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 </nav>
 <div class="workspace-pages">
 <section id="page-dashboard" class="page">
+<section class="site-iban-card" id="siteIbanCard" aria-label="Green Park 1 Sitesi aidat IBAN bilgisi"><div class="site-iban-copy"><div class="site-iban-kicker">GREEN PARK 1 SİTESİ · AİDAT ÖDEME</div><div class="site-iban-name">Banka Hesap Bilgisi</div><div class="site-iban-number" id="siteIbanNumber">TR850005902750130275025627</div><div class="site-iban-hint">Havale/EFT açıklamasına blok ve daire numaranızı yazınız.</div></div><button type="button" id="copySiteIban">IBAN'I KOPYALA</button></section>
+
 <div class="panel notice-panel">
  <div class="panelhead notice-heading">
   <div><h2>Kat Malikleri İçin Duyuru, Arıza ve Uyarılar</h2><div class="chart-subtitle">Bu alandaki bildirimler tüm bloklarda Genel Bakış ekranında görünür.</div></div>
@@ -981,6 +986,7 @@ window.resetUserPassword=async id=>{
  catch(e){toast(e.message,true)}
 };
 $("passwordForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target),d=await api("/change-password",{method:"POST",body:JSON.stringify(x)});$("profileMsg").textContent=d.message;setTimeout(logout,1200)}catch(z){$("profileMsg").textContent=z.message;$("profileMsg").className="message error"}};
+$("copySiteIban").onclick=async()=>{try{await navigator.clipboard.writeText("TR850005902750130275025627");toast("IBAN kopyalandı.");}catch(e){const range=document.createRange();range.selectNodeContents($("siteIbanNumber"));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast("IBAN seçildi. Kopyalamak için basılı tutun.");}};
 if(token)start();
 </script></body></html>
 <!-- Render otomatik dagitim tetikleme -->
