@@ -653,7 +653,7 @@ function renderNotices(rows){
   const priorityClass=priority==="Acil"?"priority-acil":priority==="Önemli"?"priority-onemli":"";
   const date=x.created_at?new Date(x.created_at).toLocaleString("tr-TR"):"";
   const photo=x.has_image?'<div class="notice-photo" data-notice-image="'+Number(x.id)+'"><div class="chart-empty">Fotoğraf yükleniyor…</div></div>':"";
-  const pdf=x.has_pdf?'<div class="notice-actions"><a class="button secondary" href="/api/notices/'+Number(x.id)+'/pdf" target="_blank" rel="noopener">📎 PDF ekini indir</a></div>':"";
+  const pdf=x.has_pdf?'<div class="notice-actions"><button class="secondary" type="button" onclick="downloadNoticePdf('+Number(x.id)+')">📎 PDF ekini indir</button></div>':"";
   return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>+photo+pdf+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button> <button class="danger" type="button" onclick="deleteNotice('+Number(x.id)+')">Sil</button></div>':'')+'</div></article>';
  }).join("");
  root.querySelectorAll("[data-notice-image]").forEach(async node=>{
@@ -732,6 +732,7 @@ $("noticeForm").onsubmit=async e=>{
   await loadNotices();
  }catch(err){toast(err.message,true)}
 };
+window.downloadNoticePdf=async id=>{try{const response=await fetch("/api/notices/"+encodeURIComponent(id)+"/pdf",{headers:token?{Authorization:"Bearer "+token}:{}});if(!response.ok)throw Error("PDF eki indirilemedi.");const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Green-Park-1-Duyuru-"+id+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(e){toast(e.message,true)}};
 window.deleteNotice=async id=>{
  if(!confirm("Bu duyuru ve varsa fotoğrafı kalıcı olarak silinsin mi? Bu işlem geri alınamaz."))return;
  try{
