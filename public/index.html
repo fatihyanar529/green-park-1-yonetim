@@ -494,7 +494,7 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
    <div class="field"><label>Başlık</label><input name="title" maxlength="140" placeholder="Örn. Asansör bakım çalışması" required></div>
   </div>
   <div class="field"><label>Açıklama / Uyarı yazısı</label><textarea name="body" rows="4" maxlength="2500" placeholder="Kat maliklerine iletilecek açıklamayı yazın..." required></textarea></div>
-  <div class="field" id="noticeImageField"><label for="noticeImage">Fotoğraf seç (JPG / PNG / WEBP)</label><input id="noticeImage" class="notice-file-input" name="noticeImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="small muted">Duyuru ve uyarılara fotoğraf ekleyebilirsiniz. Arıza bildiriminde fotoğraf zorunludur.</div><div id="noticeImagePreview" class="notice-preview hidden"></div></div>
+  <div class="field" id="noticeImageField"><label for="noticeImage">Fotoğraf seç (JPG / PNG / WEBP)</label><input id="noticeImage" class="notice-file-input" name="noticeImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="small muted">Duyuru ve uyarılara fotoğraf ekleyebilirsiniz. Arıza bildiriminde fotoğraf zorunludur.</div><div id="noticeImagePreview" class="notice-preview hidden"></div></div><div class="field"><label for="noticePdf">PDF dosyası ekle (isteğe bağlı)</label><input id="noticePdf" class="notice-file-input" type="file" accept="application/pdf,.pdf"><div class="small muted">En fazla 2 MB. Duyuruya belge, tutanak veya bilgilendirme PDF’i ekleyebilirsiniz.</div><div id="noticePdfName" class="small muted"></div></div>
   <div class="toolbar"><button type="submit">Yayınla</button><button type="button" class="secondary" id="noticeCancel">Vazgeç</button></div>
  </form>
  <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
@@ -653,7 +653,8 @@ function renderNotices(rows){
   const priorityClass=priority==="Acil"?"priority-acil":priority==="Önemli"?"priority-onemli":"";
   const date=x.created_at?new Date(x.created_at).toLocaleString("tr-TR"):"";
   const photo=x.has_image?'<div class="notice-photo" data-notice-image="'+Number(x.id)+'"><div class="chart-empty">Fotoğraf yükleniyor…</div></div>':"";
-  return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>'+photo+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button> <button class="danger" type="button" onclick="deleteNotice('+Number(x.id)+')">Sil</button></div>':'')+'</div></article>';
+  const pdf=x.has_pdf?'<div class="notice-actions"><a class="button secondary" href="/api/notices/'+Number(x.id)+'/pdf" target="_blank" rel="noopener">📎 PDF ekini indir</a></div>':"";
+  return '<article class="notice-item '+typeClass+'"><div class="notice-accent"></div><div class="notice-content"><div class="notice-meta"><span class="notice-tag">'+esc(type)+'</span><span class="notice-tag '+priorityClass+'">'+esc(priority)+'</span><span class="notice-date">'+esc(date)+'</span></div><h3 class="notice-title">'+esc(x.title)+'</h3><div class="notice-body">'+esc(x.body)+'</div>+photo+pdf+(canManage?'<div class="notice-actions"><button class="secondary" type="button" onclick="closeNotice('+Number(x.id)+')">Kapat / Tamamlandı</button> <button class="danger" type="button" onclick="deleteNotice('+Number(x.id)+')">Sil</button></div>':'')+'</div></article>';
  }).join("");
  root.querySelectorAll("[data-notice-image]").forEach(async node=>{
   const id=node.getAttribute("data-notice-image");
@@ -682,6 +683,7 @@ function syncNoticePhotoField(){
 }
 noticeTypeInput.addEventListener("change",syncNoticePhotoField);
 syncNoticePhotoField();
+$("noticePdf").addEventListener("change",()=>{const f=$("noticePdf").files?.[0];$("noticePdfName").textContent=f?"Seçilen PDF: "+f.name:"";if(f&&(f.type!=="application/pdf"&&!f.name.toLowerCase().endsWith(".pdf"))){$("noticePdf").value="";$("noticePdfName").textContent="";toast("Yalnızca PDF dosyası seçin.",true)}else if(f&&f.size>2*1024*1024){$("noticePdf").value="";$("noticePdfName").textContent="";toast("PDF dosyası en fazla 2 MB olmalı.",true)}});
 noticeImageInput.addEventListener("change",()=>{
  noticeImagePreview.replaceChildren();
  const file=noticeImageInput.files?.[0];if(!file)return;
@@ -713,12 +715,19 @@ $("noticeForm").onsubmit=async e=>{
  const data=formData(e.target);
  try{
   const imageFile=noticeImageInput.files?.[0]||null;
+  const pdfFile=$("noticePdf").files?.[0]||null;
   if(data.notice_type==="Arıza"&&!imageFile)throw Error("Arıza bildirimi için fotoğraf yükleyin.");
   data.image_data_url=await compressNoticePhoto(imageFile);
   data.image_name=imageFile?imageFile.name.slice(0,255):null;
+  if(pdfFile){
+   if(pdfFile.type!=="application/pdf"&&!pdfFile.name.toLowerCase().endsWith(".pdf"))throw Error("Yalnızca PDF dosyası ekleyebilirsiniz.");
+   if(pdfFile.size>2*1024*1024)throw Error("PDF dosyası en fazla 2 MB olmalı.");
+   data.pdf_data_url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("PDF dosyası okunamadı."));reader.readAsDataURL(pdfFile)});
+   data.pdf_name=pdfFile.name.slice(0,255);
+  }
   delete data.noticeImage;
   await api("/notices",{method:"POST",body:JSON.stringify(data)});
-  e.target.reset();syncNoticePhotoField();e.target.classList.add("hidden");
+  e.target.reset();$("noticePdfName").textContent="";syncNoticePhotoField();e.target.classList.add("hidden");
   toast("Bildirim Genel Bakış ekranında yayınlandı.");
   await loadNotices();
  }catch(err){toast(err.message,true)}
