@@ -277,6 +277,13 @@ app.post("/api/dues/payments/bulk",auth,writer,async(req,res)=>{
  }finally{client.release()}
 });
 app.get("/api/dues/payments",auth,async(req,res)=>res.json((await db.query("SELECT p.*,b.name block_name,a.flat_no FROM dues_payments p JOIN apartments a ON a.id=p.apartment_id JOIN blocks b ON b.id=a.block_id ORDER BY p.payment_date DESC,p.id DESC LIMIT 200")).rows));
+app.get("/api/cash/closing",auth,async(req,res)=>{
+ const period=/^\d{4}-\d{2}$/.test(req.query.period||"")?req.query.period:new Date().toISOString().slice(0,7);
+ const start=period+"-01";
+ const q=await db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE transaction_date < $1::date AND kind='income'),0)-COALESCE(SUM(amount) FILTER(WHERE transaction_date < $1::date AND kind='expense'),0) opening_balance,COALESCE(SUM(amount) FILTER(WHERE transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') AND kind='income'),0) month_income,COALESCE(SUM(amount) FILTER(WHERE transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') AND kind='expense'),0) month_expense FROM transactions",[start]);
+ const x=q.rows[0],opening=num(x.opening_balance),income=num(x.month_income),expense=num(x.month_expense);
+ res.json({period,opening_balance:opening,month_income:income,month_expense:expense,closing_balance:opening+income-expense});
+});
 app.get("/api/cash",auth,async(req,res)=>res.json((await db.query("SELECT t.*,a.flat_no,b.name block_name,u.username FROM transactions t LEFT JOIN apartments a ON a.id=t.apartment_id LEFT JOIN blocks b ON b.id=a.block_id LEFT JOIN app_users u ON u.id=t.created_by ORDER BY t.transaction_date DESC,t.id DESC LIMIT 300")).rows));
 app.post("/api/cash",auth,writer,async(req,res)=>{const x=req.body;if(!["income","expense"].includes(x.kind)||!clean(x.category)||num(x.amount)<=0)return res.status(400).json({error:"İşlem türü, kategori ve pozitif tutar gerekli."});const q=await db.query("INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[x.kind,clean(x.category),clean(x.description)||null,num(x.amount),validDate(x.transaction_date)?x.transaction_date:new Date().toISOString().slice(0,10),req.user.id]);await log(req.user.id,"CREATE","cash",q.rows[0].id,q.rows[0]);res.status(201).json(q.rows[0])});
 app.get("/api/planned-cash",auth,async(req,res)=>res.json((await db.query("SELECT * FROM planned_cash_items ORDER BY period,category,title")).rows));
