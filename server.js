@@ -10,6 +10,7 @@ function writer(req,res,next){if(!["admin","manager","staff"].includes(req.user.
 const clean=(v)=>typeof v==="string"?v.trim():v;
 const num=(v)=>Number.isFinite(Number(v))?Number(v):0;
 const fixedDuesRate=(blockName,flatNo)=>["A","D"].includes(String(blockName||"").trim().toLocaleUpperCase("tr-TR"))&&[1,2,3,4].includes(Number(flatNo))?2350:2500;
+const blockApartmentLimit=(blockName)=>({A:16,B:12,C:12,D:16}[String(blockName||"").trim().toLocaleUpperCase("tr-TR")]||0);
 const validDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
 app.post("/api/login",async(req,res)=>{try{const q=await db.query("SELECT id,username,password_hash,role FROM app_users WHERE username=$1 AND active=true",[clean(req.body.username)]);const u=q.rows[0];let valid=!!u&&await bcrypt.compare(req.body.password||"",u.password_hash);if(!valid&&u&&u.username===process.env.ADMIN_USERNAME&&req.body.password===process.env.ADMIN_PASSWORD){const recoveryHash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[recoveryHash,u.id]);valid=true;}if(!valid)return res.status(401).json({error:"Kullanıcı adı veya parola hatalı."});const token=jwt.sign({id:u.id,username:u.username,role:u.role},process.env.JWT_SECRET,{expiresIn:"12h"});await log(u.id,"LOGIN","session",null);res.json({token,user:{id:u.id,username:u.username,role:u.role}})}catch(e){console.error(e);res.status(500).json({error:"Giriş yapılamadı."})}});
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
@@ -152,7 +153,7 @@ app.post("/api/apartments/import",auth,writer,async(req,res)=>{
    const blockId=blockMap.get(blockName);
    const flatNo=Number(item.flat_no);
    const name=clean(item.owner_name)||clean(item.tenant_name);
-   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||!name){
+   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||flatNo>blockApartmentLimit(blockName)||!name){
     throw new Error("Blok, daire numarası veya sakin adı eksik/hatalı.");
    }
    const key=blockId+":"+flatNo;
@@ -400,6 +401,22 @@ app.delete("/api/notices/:id/permanent",auth,writer,async(req,res)=>{
 });
 app.get("/api/activity",auth,async(req,res)=>res.json((await db.query("SELECT l.*,u.username FROM activity_logs l LEFT JOIN app_users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 100")).rows));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public/index.html")));
+async function applyBlockApartmentCountsOnce(){
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='BLOCK_APARTMENT_COUNTS_20261225_B12_C12' LIMIT 1");
+  if(marker.rowCount){await client.query("COMMIT");return;}
+  const archived=await client.query(
+   "UPDATE apartments a SET active=false,deleted_at=COALESCE(a.deleted_at,NOW()) FROM blocks b WHERE b.id=a.block_id AND b.name IN ('B','C') AND a.flat_no>12 AND a.deleted_at IS NULL RETURNING b.name,a.flat_no"
+  );
+  const details={block_counts:{A:16,B:12,C:12,D:16},archived_apartments:archived.rows,archived_count:archived.rowCount,historical_financial_records_preserved:true};
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'BLOCK_APARTMENT_COUNTS_20261225_B12_C12','apartments',NULL,$1)",[details]);
+  await client.query("COMMIT");
+  console.log("Blok daire sayıları güncellendi: A16, B12, C12, D16; arşivlenen fazla daire:",archived.rowCount);
+ }catch(e){await client.query("ROLLBACK");throw e;}
+ finally{client.release()}
+}
 async function applyFixedDuesTariffOnce(){
  const client=await db.connect();
  try{
@@ -419,7 +436,7 @@ async function importResidentDirectoryOnce(){
  const raw=process.env.GP_RESIDENT_ROSTER_JSON;
  if(!raw)return;
  const entries=JSON.parse(require("zlib").gunzipSync(Buffer.from(raw,"base64")).toString("utf8"));
- if(!Array.isArray(entries)||entries.length!==60)throw new Error("Sakin rehberi doğrulaması başarısız: 60 kayıt bekleniyor.");
+ if(!Array.isArray(entries)||entries.length!==56)throw new Error("Sakin rehberi doğrulaması başarısız: 56 kayıt bekleniyor.");
  const client=await db.connect();
  try{
   await client.query("BEGIN");
@@ -432,7 +449,7 @@ async function importResidentDirectoryOnce(){
   for(const item of entries){
    const blockName=String(item.block_name||"").trim().toLocaleUpperCase("tr-TR");
    const blockId=blockMap.get(blockName),flatNo=Number(item.flat_no);
-   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||!String(item.owner_name||item.tenant_name||"").trim()){
+   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||flatNo>blockApartmentLimit(blockName)||!String(item.owner_name||item.tenant_name||"").trim()){
     throw new Error("Sakin rehberinde blok, daire veya isim bilgisi hatalı.");
    }
    const key=blockId+":"+flatNo;
@@ -503,6 +520,7 @@ async function importIncomeExpenseWorkbookOnce(){
  await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);
  await importResidentDirectoryOnce();
  await importIncomeExpenseWorkbookOnce();
+ await applyBlockApartmentCountsOnce();
  await applyFixedDuesTariffOnce();
  app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"));
 })().catch(e=>{console.error(e);process.exit(1)});
