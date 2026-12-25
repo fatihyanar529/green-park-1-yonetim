@@ -407,15 +407,16 @@ async function applyBlockApartmentCountsOnce(){
  const client=await db.connect();
  try{
   await client.query("BEGIN");
-  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='BLOCK_APARTMENT_COUNTS_20261225_B12_C12' LIMIT 1");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='BLOCK_APARTMENT_COUNTS_20261225_B12_C12_V2' LIMIT 1");
   if(marker.rowCount){await client.query("COMMIT");return;}
   const archived=await client.query(
    "UPDATE apartments a SET active=false,deleted_at=COALESCE(a.deleted_at,NOW()) FROM blocks b WHERE b.id=a.block_id AND b.name IN ('B','C') AND a.flat_no>12 AND a.deleted_at IS NULL RETURNING b.name,a.flat_no"
   );
-  const details={block_counts:{A:16,B:12,C:12,D:16},archived_apartments:archived.rows,archived_count:archived.rowCount,historical_financial_records_preserved:true};
-  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'BLOCK_APARTMENT_COUNTS_20261225_B12_C12','apartments',NULL,$1)",[details]);
+  const counts=await client.query("SELECT b.name,COUNT(a.id) FILTER (WHERE a.deleted_at IS NULL)::int AS visible_count,COUNT(a.id) FILTER (WHERE a.deleted_at IS NULL AND a.active=true)::int AS active_count,array_agg(a.flat_no ORDER BY a.flat_no) FILTER (WHERE a.deleted_at IS NULL) AS flat_numbers FROM blocks b LEFT JOIN apartments a ON a.block_id=b.id GROUP BY b.name ORDER BY b.name");
+  const details={block_counts:{A:16,B:12,C:12,D:16},archived_apartments:archived.rows,archived_count:archived.rowCount,final_counts:counts.rows,historical_financial_records_preserved:true};
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'BLOCK_APARTMENT_COUNTS_20261225_B12_C12_V2','apartments',NULL,$1)",[details]);
   await client.query("COMMIT");
-  console.log("Blok daire sayıları güncellendi: A16, B12, C12, D16; arşivlenen fazla daire:",archived.rowCount);
+  console.log("Blok daire sayıları doğrulandı:",JSON.stringify(counts.rows),"; arşivlenen fazla daire:",archived.rowCount);
  }catch(e){await client.query("ROLLBACK");throw e;}
  finally{client.release()}
 }
