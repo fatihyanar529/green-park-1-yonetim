@@ -774,7 +774,7 @@ function renderThreeUnpaidRows(items){
  ["threeUnpaidRows","dashboardThreeUnpaidRows"].forEach(id=>{if($(id))$(id).innerHTML=html});
 }
 async function loadDashboardThreeUnpaid(){
- try{const risk=await api("/dues/two-unpaid");renderThreeUnpaidRows(risk.items||[])}
+ try{const risk=await api("/dues/three-unpaid");renderThreeUnpaidRows(risk.items||[])}
  catch(e){if($("dashboardThreeUnpaidCount"))$("dashboardThreeUnpaidCount").textContent="YÜKLENEMEDİ";if($("dashboardThreeUnpaidRows"))$("dashboardThreeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(e.message)+'</td></tr>'}
 }
 async function loadDues(){
@@ -783,7 +783,7 @@ async function loadDues(){
   const d=await api("/dues?period="+encodeURIComponent(p));duesItems=d.items;
   let threeUnpaidIds=new Set();
   try{
-   const risk=await api("/dues/two-unpaid");
+   const risk=await api("/dues/three-unpaid");
    threeUnpaidIds=new Set((risk.items||[]).map(x=>Number(x.apartment_id)));
    renderThreeUnpaidRows(risk.items||[]);
   }catch(riskError){$("threeUnpaidCount").textContent="YÜKLENEMEDİ";$("threeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(riskError.message)+'</td></tr>'}
