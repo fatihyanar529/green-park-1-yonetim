@@ -22,6 +22,17 @@ app.use("/api",async(req,res,next)=>{
   req.user=q.rows[0];next();
  }catch(e){return res.status(401).json({error:"Oturum süresi doldu veya hesap doğrulanamadı. Yeniden giriş yapın."})}
 });
+ 
+// Personel ve demirbaş modülleri salt okunur: tüm kullanıcılar yalnızca görüntüleyebilir.
+for (const modulePath of ["/api/assets", "/api/employees"]) {
+ app.use(modulePath, (req, res, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+   return res.status(403).json({error:"Bu bölüm açık izleme modundadır; ekleme, düzenleme ve silme kapalıdır."});
+  }
+  next();
+ });
+}
+
 
 app.post("/api/login",async(req,res)=>{try{const q=await db.query("SELECT id,username,password_hash,role FROM app_users WHERE lower(username)=lower($1) AND active=true",[clean(req.body.username)]);const u=q.rows[0];let valid=!!u&&await bcrypt.compare(req.body.password||"",u.password_hash);if(!valid&&u&&u.username===process.env.ADMIN_USERNAME&&req.body.password===process.env.ADMIN_PASSWORD){const recoveryHash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[recoveryHash,u.id]);valid=true;}if(!valid)return res.status(401).json({error:"Kullanıcı adı veya parola hatalı."});const token=jwt.sign({id:u.id,username:u.username,role:u.role},process.env.JWT_SECRET,{expiresIn:"12h"});await log(u.id,"LOGIN","session",null);res.json({token,user:{id:u.id,username:u.username,role:u.role}})}catch(e){console.error(e);res.status(500).json({error:"Giriş yapılamadı."})}});
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
