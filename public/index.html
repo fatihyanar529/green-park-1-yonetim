@@ -426,6 +426,20 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 .hero-date-label{font-size:13px;letter-spacing:2.4px;font-weight:900;color:#c9f4d2;margin-bottom:9px}.hero-date-day{font-size:clamp(22px,2.2vw,30px);font-weight:950;color:#fff;line-height:1.25}.hero-date-full{font-size:18px;font-weight:800;color:#e1f8e5;margin-top:5px}.hero-date-time{font-size:30px;font-weight:950;letter-spacing:2px;color:#ffe18a;margin-top:10px;font-variant-numeric:tabular-nums}
 #today{display:none!important}
 @media(max-width:760px){.welcome-clock-layout{grid-template-columns:105px minmax(0,1fr);gap:13px;padding:17px!important}.clock-face{width:94px;height:94px;border-width:5px}.clock-face:before{inset:8px}.clock-number{font-size:10px}.n12{top:8px}.n3{right:8px}.n6{bottom:8px}.n9{left:8px}.hour-hand{height:25px;width:4px;margin-left:-2px}.minute-hand{height:34px;width:3px;margin-left:-1.5px}.second-hand{height:38px}.clock-pin{width:9px;height:9px;margin:-4.5px}.clock-label{font-size:10px;letter-spacing:1px}.welcome-copy .eyebrow{font-size:9px;letter-spacing:1px}.welcome-copy h2{font-size:21px!important}.welcome-copy p{font-size:13px!important}.hero-date{grid-column:1/-1;padding:13px}.hero-date-day{font-size:25px}.hero-date-full{font-size:16px}.hero-date-time{font-size:27px;margin-top:5px}}
+
+/* Animated site notices */
+.notice-item{animation:noticeEnter .65s cubic-bezier(.2,.75,.25,1) both;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;position:relative;overflow:hidden}
+.notice-item:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(8,90,40,.14);border-color:#80c995}
+.notice-item:after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);transform:skewX(-18deg);animation:noticeShine 5s ease-in-out infinite;pointer-events:none}
+.notice-item.type-ariza .notice-accent{animation:noticePulse 1.8s ease-in-out infinite}
+.notice-item.type-uyari .notice-accent{animation:noticePulse 2.2s ease-in-out infinite}
+.notice-tag.priority-acil{animation:urgentBlink 1.3s ease-in-out infinite}
+@keyframes noticeEnter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes noticeShine{0%,65%,100%{left:-35%}82%{left:120%}}
+@keyframes noticePulse{0%,100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(210,90,35,0)}50%{filter:brightness(1.35);box-shadow:0 0 0 5px rgba(210,90,35,.12)}}
+@keyframes urgentBlink{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@media(prefers-reduced-motion:reduce){.notice-item,.notice-item:after,.notice-item .notice-accent,.notice-tag.priority-acil{animation:none!important;transition:none!important}}
+@media print{body *{visibility:hidden!important}#noticeList,#noticeList *{visibility:visible!important}#noticeList{position:absolute;left:0;top:0;width:100%;padding:0}.notice-item{break-inside:avoid;box-shadow:none!important;animation:none!important}.notice-item:after{display:none!important}}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -471,7 +485,7 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 <div class="panel notice-panel">
  <div class="panelhead notice-heading">
   <div><h2>Kat Malikleri İçin Duyuru, Arıza ve Uyarılar</h2><div class="chart-subtitle">Bu alandaki bildirimler tüm bloklarda Genel Bakış ekranında görünür.</div></div>
-  <div class="inline"><button class="secondary" type="button" id="refreshNotices">Yenile</button><button data-write type="button" id="newNotice">+ Yeni bildirim</button></div>
+  <div class="inline"><button class="secondary" type="button" id="exportNoticesPdf">PDF / Yazdır</button><button class="secondary" type="button" id="refreshNotices">Yenile</button><button data-write type="button" id="newNotice">+ Yeni bildirim</button></div>
  </div>
  <form id="noticeForm" class="notice-form hidden">
   <div class="formgrid">
@@ -656,6 +670,8 @@ async function loadNotices(){try{renderNotices(await api("/notices"))}catch(e){t
 $("newNotice").onclick=()=>{$("noticeForm").classList.toggle("hidden");if(!$("noticeForm").classList.contains("hidden"))$("noticeForm").scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("noticeCancel").onclick=()=>{$("noticeForm").reset();syncNoticePhotoField();$("noticeForm").classList.add("hidden")};
 $("refreshNotices").onclick=loadNotices;
+$("exportNoticesPdf").onclick=()=>{const rows=Array.from($("noticeList").querySelectorAll(".notice-item"));if(!rows.length)return toast("PDF oluşturmak için yayınlanmış bildirim bulunmuyor.",true);const escPdf=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const cards=rows.map((node,i)=>{const title=node.querySelector(".notice-title")?.textContent||"",body=node.querySelector(".notice-body")?.textContent||"",meta=node.querySelector(".notice-meta")?.innerText||"",img=node.querySelector(".notice-photo img");return '<article class="item"><div class="meta">'+escPdf(meta)+'</div><h2>'+escPdf(title)+'</h2><p>'+escPdf(body).replace(/\n/g,"<br>")+'</p>'+(img?'<img src="'+img.src+'" alt="Bildirim fotoğrafı">':"")+'</article>'}).join("");const w=window.open("","_blank");if(!w)return toast("PDF penceresi açılamadı. Açılır pencere iznini etkinleştirin.",true);w.document.write('<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Green Park 1 Sitesi - Duyuru ve Arıza Raporu</title><style>body{font-family:Arial,sans-serif;color:#173b25;padding:28px;line-height:1.5}h1{color:#08743a;border-bottom:3px solid #08743a;padding-bottom:12px}.sub{color:#647568;margin-bottom:24px}.item{border:1px solid #cbdccf;border-left:6px solid #168447;border-radius:10px;padding:14px 17px;margin:0 0 14px;break-inside:avoid}.meta{font-size:11px;color:#607365;font-weight:bold}.item h2{font-size:17px;margin:7px 0;color:#124d2d}.item p{font-size:13px;white-space:normal}.item img{display:block;max-width:100%;max-height:330px;object-fit:contain;margin-top:10px}@page{size:A4;margin:15mm}@media print{body{padding:0}}</style></head><body><h1>GREEN PARK 1 SİTESİ</h1><div class="sub">Duyuru, arıza ve uyarı raporu · '+new Date().toLocaleString("tr-TR")+'</div>'+cards+'</body></html>');w.document.close();w.onload=()=>{w.focus();w.print()};};
+
 const noticeTypeInput=$("noticeForm").elements.notice_type;
 const noticeImageField=$("noticeImageField"),noticeImageInput=$("noticeImage"),noticeImagePreview=$("noticeImagePreview");
 function syncNoticePhotoField(){
