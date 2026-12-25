@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express=require("express"),path=require("path"),fs=require("fs"),bcrypt=require("bcryptjs"),jwt=require("jsonwebtoken"),{Pool}=require("pg");
-const app=express();app.use(express.json({limit:"2mb"}));app.use((req,res,next)=>{if(req.method==="GET"){res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.setHeader("Pragma","no-cache");res.setHeader("Expires","0");}next()});app.use(express.static(path.join(__dirname,"public")));
+const app=express();app.use(express.json({limit:"5mb"}));app.use((req,res,next)=>{if(req.method==="GET"){res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.setHeader("Pragma","no-cache");res.setHeader("Expires","0");}next()});app.use(express.static(path.join(__dirname,"public")));
 for(const k of ["DATABASE_URL","JWT_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD"])if(!process.env[k])throw Error("Eksik ortam değişkeni: "+k);
 const db=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}});
 const log=(u,a,t,id,d={})=>db.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[u,a,t,id,d]);
@@ -382,7 +382,7 @@ app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
 
 app.get("/api/notices",auth,async(req,res)=>{
  try{
-  const q=await db.query("SELECT id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image FROM site_notices WHERE is_active=true ORDER BY created_at DESC,id DESC LIMIT 100");
+  const q=await db.query("SELECT id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image,(pdf_data IS NOT NULL) AS has_pdf,pdf_name FROM site_notices WHERE is_active=true ORDER BY created_at DESC,id DESC LIMIT 100");
   res.json(q.rows);
  }catch(e){console.error(e);res.status(500).json({error:"Duyurular yüklenemedi."})}
 });
@@ -394,6 +394,14 @@ app.post("/api/notices",auth,writer,async(req,res)=>{
   if(!title||title.length>140)return res.status(400).json({error:"Başlık 1–140 karakter arasında olmalı."});
   if(!body||body.length>2500)return res.status(400).json({error:"Açıklama 1–2500 karakter arasında olmalı."});
   let imageBuffer=null,imageMime=null,imageName=clean(x.image_name)||null;
+  let pdfBuffer=null,pdfName=clean(x.pdf_name)||null;
+  if(x.pdf_data_url){
+   const match=/^data:application\/pdf;base64,([A-Za-z0-9+/]+={0,2})$/.exec(x.pdf_data_url);
+   if(!match)return res.status(400).json({error:"PDF dosyası geçerli değil."});
+   pdfBuffer=Buffer.from(match[1],"base64");
+   if(!pdfBuffer.length||pdfBuffer.length>2*1024*1024)return res.status(400).json({error:"PDF dosyası en fazla 2 MB olmalı."});
+   if(!pdfName||!pdfName.toLowerCase().endsWith(".pdf"))pdfName="ek.pdf";
+  }
   if(x.image_data_url){
    const match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(x.image_data_url);
    if(!match)return res.status(400).json({error:"Fotoğraf dosyası geçerli değil."});
@@ -401,7 +409,7 @@ app.post("/api/notices",auth,writer,async(req,res)=>{
    if(!imageBuffer.length||imageBuffer.length>1024*1024)return res.status(400).json({error:"Fotoğraf en fazla 1 MB olmalı."});
   }
   if(type==="Arıza"&&!imageBuffer)return res.status(400).json({error:"Arıza bildirimi için fotoğraf yükleyin."});
-  const q=await db.query("INSERT INTO site_notices(notice_type,priority,title,body,created_by,image_data,image_mime,image_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image",[type,priority,title,body,req.user.id,imageBuffer,imageMime,imageName]);
+  const q=await db.query("INSERT INTO site_notices(notice_type,priority,title,body,created_by,image_data,image_mime,image_name,pdf_data,pdf_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,notice_type,priority,title,body,created_at,(image_data IS NOT NULL) AS has_image,(pdf_data IS NOT NULL) AS has_pdf,pdf_name",[type,priority,title,body,req.user.id,imageBuffer,imageMime,imageName,pdfBuffer,pdfName]);
   await log(req.user.id,"CREATE","site_notice",q.rows[0].id,{notice_type:type,priority,title});
   res.status(201).json(q.rows[0]);
  }catch(e){console.error(e);res.status(500).json({error:"Bildirim yayınlanamadı."})}
@@ -414,6 +422,15 @@ app.get("/api/notices/:id/image",auth,async(req,res)=>{
   res.set("Cache-Control","private, no-store");
   res.send(q.rows[0].image_data);
  }catch(e){console.error(e);res.status(500).json({error:"Fotoğraf yüklenemedi."})}
+});
+app.get("/api/notices/:id/pdf",auth,async(req,res)=>{
+ try{
+  const q=await db.query("SELECT pdf_data,pdf_name FROM site_notices WHERE id=$1 AND is_active=true AND pdf_data IS NOT NULL",[req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:"PDF eki bulunamadı."});
+  res.set("Content-Type","application/pdf");
+  res.set("Content-Disposition",'attachment; filename="'+String(q.rows[0].pdf_name||"ek.pdf").replace(/[^a-zA-Z0-9._-]/g,"_")+'"');
+  res.set("Cache-Control","private, no-store");res.send(q.rows[0].pdf_data);
+ }catch(e){console.error(e);res.status(500).json({error:"PDF eki indirilemedi."})}
 });
 app.delete("/api/notices/:id",auth,writer,async(req,res)=>{
  try{
@@ -675,6 +692,8 @@ async function importIncomeExpenseWorkbookOnce(){
 (async()=>{
  await db.query(fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8"));
  await db.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS employee_type TEXT NOT NULL DEFAULT 'personel'");
+ await db.query("ALTER TABLE site_notices ADD COLUMN IF NOT EXISTS pdf_data BYTEA");
+ await db.query("ALTER TABLE site_notices ADD COLUMN IF NOT EXISTS pdf_name TEXT");
  const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);
  await db.query("INSERT INTO app_users(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO NOTHING",[process.env.ADMIN_USERNAME,hash]);
  await importResidentDirectoryOnce();
