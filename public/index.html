@@ -400,7 +400,7 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 .welcome p{max-width:560px;margin-left:auto;margin-right:auto;text-align:center}
 .employee-actions{display:flex;align-items:center;gap:7px;min-width:245px;white-space:nowrap}.employee-actions .employee-delete{min-width:58px;padding:9px 13px;font-weight:800;background:#b42318!important;color:#fff!important;box-shadow:0 3px 10px #b4231830!important}.employee-actions .employee-delete:disabled{opacity:.55;cursor:not-allowed}
 
-.three-unpaid-panel{border:2px solid #d92d20!important;background:linear-gradient(135deg,#fff8f7,#fff)!important;box-shadow:0 8px 26px rgba(180,35,24,.10)!important}.three-unpaid-panel h2{color:#a51d16!important;font-weight:850;letter-spacing:.2px}.three-unpaid-note{color:#a33b34;font-size:12px;margin-top:4px}.three-unpaid-count{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:999px;background:#b42318;color:#fff;font-size:11px;font-weight:850;letter-spacing:.5px;white-space:nowrap}.three-unpaid-row td{background:#fff0ef!important;color:#9f211b!important;border-bottom-color:#f4c7c3!important}.three-unpaid-row td:first-child{border-left:4px solid #c62828}.three-unpaid-row:hover td{background:#ffe5e3!important}
+.two-unpaid-panel{border:2px solid #d92d20!important;background:linear-gradient(135deg,#fff8f7,#fff)!important;box-shadow:0 8px 26px rgba(180,35,24,.10)!important}.two-unpaid-panel h2{color:#a51d16!important;font-weight:850;letter-spacing:.2px}.two-unpaid-note{color:#a33b34;font-size:12px;margin-top:4px}.two-unpaid-count{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:999px;background:#b42318;color:#fff;font-size:11px;font-weight:850;letter-spacing:.5px;white-space:nowrap}.two-unpaid-row td{background:#fff0ef!important;color:#9f211b!important;border-bottom-color:#f4c7c3!important}.two-unpaid-row td:first-child{border-left:4px solid #c62828}.two-unpaid-row:hover td{background:#ffe5e3!important}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
@@ -430,10 +430,10 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
  </form>
  <div id="noticeList" class="notice-list"><div class="chart-empty">Duyurular yükleniyor…</div></div>
 </div>
-<div class="panel three-unpaid-panel" id="dashboardThreeUnpaidPanel">
+<div class="panel two-unpaid-panel" id="dashboardThreeUnpaidPanel">
  <div class="panelhead">
-  <div><h2>3 VE ÜZERİ AİDAT BORCU OLAN DAİRELER</h2><div class="three-unpaid-note">Genel Bakış ekranında, en az üç ayrı aidat döneminde borcu kalan daireler kırmızı listelenir.</div></div>
-  <div class="inline"><span class="three-unpaid-count" id="dashboardThreeUnpaidCount">YÜKLENİYOR</span><button type="button" class="danger" onclick="switchPage('dues')">Aidat bölümüne git</button></div>
+  <div><h2>2 VE ÜZERİ AİDAT BORCU OLAN DAİRELER</h2><div class="two-unpaid-note">Genel Bakış ekranında, en az iki ayrı aidat döneminde borcu kalan daireler kırmızı listelenir.</div></div>
+  <div class="inline"><span class="two-unpaid-count" id="dashboardThreeUnpaidCount">YÜKLENİYOR</span><button type="button" class="danger" onclick="switchPage('dues')">Aidat bölümüne git</button></div>
  </div>
  <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th>Ödenmeyen dönem</th><th>En eski borç</th><th class="right">Toplam kalan</th></tr></thead><tbody id="dashboardThreeUnpaidRows"><tr><td colspan="6" class="empty">Borç listesi yükleniyor…</td></tr></tbody></table></div>
 </div>
@@ -466,10 +466,10 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 <form id="aptForm" class="hidden"><h3 id="aptFormTitle">Yeni daire</h3><div class="formgrid"><div class="field"><label>Blok</label><select name="block_id" id="aptBlock" required></select></div><div class="field"><label>Daire numarası</label><input name="flat_no" type="number" min="1" required></div><div class="field"><label>Kat</label><input name="floor_label" type="text" placeholder="Zemin, 1. Kat, Asma Kat"></div><div class="field"><label>Aylık aidat (sabit tarife)</label><input name="monthly_dues" type="number" min="0" step=".01" readonly><div class="small muted">Normal daire: 2.500 TL · A/D Blok 1–4: 2.350 TL</div></div><div class="field"><label>Malik / Vekil Adı Soyadı</label><input name="owner_name" type="text" placeholder="Malik veya vekil adı" maxlength="120" autocomplete="name"></div><div class="field"><label>Kiracı Adı Soyadı</label><input name="tenant_name" type="text" placeholder="Kiracı adı ve soyadı" maxlength="120" autocomplete="name"></div><div class="field"><label>Telefon</label><input name="phone" type="tel" placeholder="05xx xxx xx xx"></div></div><div class="toolbar"><button>Kaydet</button><button type="button" class="secondary" id="aptCancel">Vazgeç</button></div></form>
 <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Kat</th><th>Malik / Vekil</th><th>Kiracı</th><th>Telefon</th><th>Aylık aidat</th><th>İşlem</th></tr></thead><tbody id="aptRows"></tbody></table></div><p class="muted small">Telefon rehberi içe aktarılırken mevcut aidat tutarları ve finansal geçmiş korunur. Kiracı olarak işaretlenen kişiler Kiracı alanına kaydedilir.</p></div></section>
 <section id="page-dues" class="page hidden">
-<div class="panel three-unpaid-panel">
+<div class="panel two-unpaid-panel">
  <div class="panelhead">
-  <div><h2>3 VE ÜZERİ AİDAT BORCU OLAN DAİRELER</h2><div class="three-unpaid-note">En az üç ayrı aidat döneminde borcu kalan daireler kırmızı olarak listelenir.</div></div>
-  <span class="three-unpaid-count" id="threeUnpaidCount">0 DAİRE</span>
+  <div><h2>2 VE ÜZERİ AİDAT BORCU OLAN DAİRELER</h2><div class="two-unpaid-note">En az iki ayrı aidat döneminde borcu kalan daireler kırmızı olarak listelenir.</div></div>
+  <span class="two-unpaid-count" id="threeUnpaidCount">0 DAİRE</span>
  </div>
  <div class="tablewrap"><table><thead><tr><th>Blok</th><th>Daire</th><th>Malik / Kiracı</th><th>Ödenmeyen dönem</th><th>En eski borç</th><th class="right">Toplam kalan</th></tr></thead><tbody id="threeUnpaidRows"><tr><td colspan="6" class="empty">Liste yükleniyor…</td></tr></tbody></table></div>
 </div>
@@ -768,13 +768,13 @@ $("bulkPaymentForm").onsubmit=async e=>{
 };
 function renderThreeUnpaidRows(items){
  const rows=Array.isArray(items)?items:[];
- const html=rows.length?rows.map(x=>'<tr class="three-unpaid-row"><td>'+esc(x.block_name)+'</td><td><b>'+esc(x.flat_no)+'</b></td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td><b>'+esc(x.unpaid_count)+' dönem</b></td><td>'+esc(String(x.oldest_unpaid_period||"").slice(0,7))+'</td><td class="right"><b>'+money(x.total_balance)+'</b></td></tr>').join(""):'<tr><td colspan="6" class="empty">Üç veya daha fazla ödenmemiş aidat dönemi olan daire yok.</td></tr>';
+ const html=rows.length?rows.map(x=>'<tr class="two-unpaid-row"><td>'+esc(x.block_name)+'</td><td><b>'+esc(x.flat_no)+'</b></td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td><b>'+esc(x.unpaid_count)+' dönem</b></td><td>'+esc(String(x.oldest_unpaid_period||"").slice(0,7))+'</td><td class="right"><b>'+money(x.total_balance)+'</b></td></tr>').join(""):'<tr><td colspan="6" class="empty">İki veya daha fazla ödenmemiş aidat dönemi olan daire yok.</td></tr>';
  const count=rows.length+" DAİRE";
  ["threeUnpaidCount","dashboardThreeUnpaidCount"].forEach(id=>{if($(id))$(id).textContent=count});
  ["threeUnpaidRows","dashboardThreeUnpaidRows"].forEach(id=>{if($(id))$(id).innerHTML=html});
 }
 async function loadDashboardThreeUnpaid(){
- try{const risk=await api("/dues/three-unpaid");renderThreeUnpaidRows(risk.items||[])}
+ try{const risk=await api("/dues/two-unpaid");renderThreeUnpaidRows(risk.items||[])}
  catch(e){if($("dashboardThreeUnpaidCount"))$("dashboardThreeUnpaidCount").textContent="YÜKLENEMEDİ";if($("dashboardThreeUnpaidRows"))$("dashboardThreeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(e.message)+'</td></tr>'}
 }
 async function loadDues(){
@@ -783,12 +783,12 @@ async function loadDues(){
   const d=await api("/dues?period="+encodeURIComponent(p));duesItems=d.items;
   let threeUnpaidIds=new Set();
   try{
-   const risk=await api("/dues/three-unpaid");
+   const risk=await api("/dues/two-unpaid");
    threeUnpaidIds=new Set((risk.items||[]).map(x=>Number(x.apartment_id)));
    renderThreeUnpaidRows(risk.items||[]);
   }catch(riskError){$("threeUnpaidCount").textContent="YÜKLENEMEDİ";$("threeUnpaidRows").innerHTML='<tr><td colspan="6" class="empty">Borç listesi alınamadı: '+esc(riskError.message)+'</td></tr>'}
   renderBulkRows();
-  $("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr class="'+(threeUnpaidIds.has(Number(x.apartment_id))?'three-unpaid-row':'')+'"><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';
+  $("duesRows").innerHTML=duesItems.length?duesItems.map(x=>'<tr class="'+(threeUnpaidIds.has(Number(x.apartment_id))?'two-unpaid-row':'')+'"><td>'+esc(x.block_name)+'</td><td>'+x.flat_no+'</td><td>'+esc(x.owner_name||x.tenant_name||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.balance)+'</b></td><td>'+(Number(x.balance)>0?'<button class="secondary" onclick="quickPay('+x.apartment_id+','+Number(x.balance)+')">Tahsilat</button>':'<span class="badge">Ödendi</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">Bu dönem için aidat kaydı yok. Önce dönem aidatlarını oluşturun.</td></tr>';
   const sum=duesItems.reduce((s,x)=>({due:s.due+Number(x.amount),paid:s.paid+Number(x.paid),balance:s.balance+Number(x.balance)}),{due:0,paid:0,balance:0});
   $("duesSummary").textContent="Toplam tahakkuk: "+money(sum.due)+" · Tahsilat: "+money(sum.paid)+" · Kalan: "+money(sum.balance);
   const pays=await api("/dues/payments");
