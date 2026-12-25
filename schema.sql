@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_dues_apartment ON dues_charges(apartment_id);
 CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at DESC);
 INSERT INTO blocks(name) VALUES('A'),('B'),('C'),('D') ON CONFLICT DO NOTHING;
 INSERT INTO apartments(block_id,flat_no)
- SELECT b.id,n FROM blocks b CROSS JOIN LATERAL generate_series(1,CASE b.name WHEN 'A' THEN 16 WHEN 'B' THEN 14 WHEN 'C' THEN 14 ELSE 16 END)n
+ SELECT b.id,n FROM blocks b CROSS JOIN LATERAL generate_series(1,CASE b.name WHEN 'A' THEN 16 WHEN 'B' THEN 12 WHEN 'C' THEN 12 ELSE 16 END)n
  ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS dues_distributions(
