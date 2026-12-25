@@ -12,6 +12,15 @@ const num=(v)=>Number.isFinite(Number(v))?Number(v):0;
 const fixedDuesRate=(blockName,flatNo)=>["A","D"].includes(String(blockName||"").trim().toLocaleUpperCase("tr-TR"))&&[1,2,3,4].includes(Number(flatNo))?2350:2500;
 const blockApartmentLimit=(blockName)=>({A:16,B:12,C:12,D:16}[String(blockName||"").trim().toLocaleUpperCase("tr-TR")]||0);
 const validDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
+app.use("/api",(req,res,next)=>{
+ if(["GET","HEAD","OPTIONS"].includes(req.method)||req.path==="/login"||req.path==="/change-password")return next();
+ try{
+  const user=jwt.verify((req.headers.authorization||"").replace(/^Bearer\\s+/i,""),process.env.JWT_SECRET);
+  if(user.role!=="admin")return res.status(403).json({error:"Bu hesap sadece görüntüleme yetkisine sahip. Tüm kayıt işlemlerini yalnızca yönetici yapabilir."});
+  req.user=user;next();
+ }catch{return res.status(401).json({error:"Oturum süresi doldu. Yeniden giriş yapın."})}
+});
+
 app.post("/api/login",async(req,res)=>{try{const q=await db.query("SELECT id,username,password_hash,role FROM app_users WHERE username=$1 AND active=true",[clean(req.body.username)]);const u=q.rows[0];let valid=!!u&&await bcrypt.compare(req.body.password||"",u.password_hash);if(!valid&&u&&u.username===process.env.ADMIN_USERNAME&&req.body.password===process.env.ADMIN_PASSWORD){const recoveryHash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[recoveryHash,u.id]);valid=true;}if(!valid)return res.status(401).json({error:"Kullanıcı adı veya parola hatalı."});const token=jwt.sign({id:u.id,username:u.username,role:u.role},process.env.JWT_SECRET,{expiresIn:"12h"});await log(u.id,"LOGIN","session",null);res.json({token,user:{id:u.id,username:u.username,role:u.role}})}catch(e){console.error(e);res.status(500).json({error:"Giriş yapılamadı."})}});
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
 app.post("/api/change-password",auth,async(req,res)=>{try{const old=req.body.currentPassword||"",next=req.body.newPassword||"";if(next.length<10)return res.status(400).json({error:"Yeni parola en az 10 karakter olmalı."});const q=await db.query("SELECT password_hash FROM app_users WHERE id=$1 AND active=true",[req.user.id]);if(!q.rowCount||!await bcrypt.compare(old,q.rows[0].password_hash))return res.status(400).json({error:"Mevcut parola yanlış."});const hash=await bcrypt.hash(next,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[hash,req.user.id]);await log(req.user.id,"PASSWORD_CHANGE","user",req.user.id);res.json({message:"Parolanız değiştirildi. Güvenlik için yeniden giriş yapın."})}catch(e){res.status(500).json({error:"Parola değiştirilemedi."})}});
