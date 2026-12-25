@@ -120,6 +120,7 @@ app.post("/api/apartments",auth,writer,async(req,res)=>{
  try{
   const x=req.body,block=await db.query("SELECT name FROM blocks WHERE id=$1",[x.block_id]);
   if(!block.rowCount)return res.status(400).json({error:"Blok bulunamadı."});
+  if(!Number.isInteger(Number(x.flat_no))||Number(x.flat_no)<1||Number(x.flat_no)>blockApartmentLimit(block.rows[0].name))return res.status(400).json({error:"Bu blokta tanımlı en yüksek daire numarası "+blockApartmentLimit(block.rows[0].name)+"."});
   const fixedRate=fixedDuesRate(block.rows[0].name,x.flat_no);
   const q=await db.query("INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL WHERE apartments.deleted_at IS NOT NULL RETURNING *",
    [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,fixedRate]);
@@ -131,6 +132,7 @@ app.put("/api/apartments/:id",auth,writer,async(req,res)=>{
  try{
   const x=req.body,block=await db.query("SELECT name FROM blocks WHERE id=$1",[x.block_id]);
   if(!block.rowCount)return res.status(400).json({error:"Blok bulunamadı."});
+  if(!Number.isInteger(Number(x.flat_no))||Number(x.flat_no)<1||Number(x.flat_no)>blockApartmentLimit(block.rows[0].name))return res.status(400).json({error:"Bu blokta tanımlı en yüksek daire numarası "+blockApartmentLimit(block.rows[0].name)+"."});
   const fixedRate=fixedDuesRate(block.rows[0].name,x.flat_no);
   const q=await db.query("UPDATE apartments SET block_id=$1,flat_no=$2,floor_label=$3,owner_name=$4,tenant_name=$5,phone=$6,monthly_dues=$7 WHERE id=$8 AND deleted_at IS NULL RETURNING *",
    [x.block_id,x.flat_no,clean(x.floor_label)||null,clean(x.owner_name)||null,clean(x.tenant_name)||null,clean(x.phone)||null,fixedRate,req.params.id]);
