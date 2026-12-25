@@ -404,6 +404,34 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
+<script>
+(function(){
+ const form=document.getElementById("loginForm");
+ if(!form)return;
+ form.addEventListener("submit",async function(event){
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"],button:not([type])');
+  const error=document.getElementById("loginError");
+  const username=form.elements.username.value.trim();
+  const password=form.elements.password.value;
+  if(!username||!password){error.textContent="Kullanıcı adı ve parola gerekli.";return;}
+  if(button){button.disabled=true;button.textContent="Giriş yapılıyor…";}
+  error.textContent="Sunucuya bağlanılıyor…";
+  try{
+   const response=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password}),cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||("Sunucu yanıtı: "+response.status));
+   if(!data.token||!data.user)throw new Error("Sunucudan geçerli oturum bilgisi alınamadı.");
+   localStorage.setItem("gp_token",data.token);
+   error.textContent="Giriş başarılı. Panel açılıyor…";
+   window.location.reload();
+  }catch(err){
+   error.textContent="Giriş hatası: "+(err&&err.message?err.message:"Bağlantı kurulamadı.");
+   if(button){button.disabled=false;button.textContent="Giriş yap";}
+  }
+ });
+})();
+</script>
 <main id="app" class="wrap hidden">
 <section class="welcome"><img src="/green-park-logo.svg" alt="Green Park 1 Sitesi"><div><div class="eyebrow">GREEN PARK 1 SİTESİ · YÖNETİM PORTALI</div><h2>Yeşil bir yaşam, huzurlu bir yuva.</h2><p>Site yönetimi, aidat takibi ve ortak yaşam alanlarına ilişkin tüm işlemleriniz tek merkezde, güvenli ve düzenli.</p></div><img class="welcome-logo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></section>
 <div class="topline"><div><h1 id="pageTitle">Genel Bakış</h1><div class="muted small" id="pageDesc">Green Park 1 Site Yönetimi</div></div><div class="inline"><span id="today" class="muted small"></span></div></div>
