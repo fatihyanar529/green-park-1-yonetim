@@ -4,7 +4,7 @@ const app=express();app.use(express.json({limit:"2mb"}));app.use((req,res,next)=
 for(const k of ["DATABASE_URL","JWT_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD"])if(!process.env[k])throw Error("Eksik ortam değişkeni: "+k);
 const db=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}});
 const log=(u,a,t,id,d={})=>db.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[u,a,t,id,d]);
-function auth(req,res,next){try{req.user=jwt.verify((req.headers.authorization||"").replace(/^Bearer\s+/i,""),process.env.JWT_SECRET);next()}catch{return res.status(401).json({error:"Oturum süresi doldu. Yeniden giriş yapın."})}}
+async function auth(req,res,next){try{const decoded=jwt.verify((req.headers.authorization||"").replace(/^Bearer\s+/i,""),process.env.JWT_SECRET);const q=await db.query("SELECT id,username,role FROM app_users WHERE id=$1 AND active=true",[decoded.id]);if(!q.rowCount)return res.status(401).json({error:"Hesap pasif veya bulunamadı. Yeniden giriş yapın."});req.user=q.rows[0];next()}catch(e){return res.status(401).json({error:"Oturum süresi doldu veya hesap doğrulanamadı. Yeniden giriş yapın."})}}
 function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({error:"Bu işlem yalnızca yöneticilere açık."});next()}
 function writer(req,res,next){if(req.user.role!=="admin")return res.status(403).json({error:"Kayıt ekleme, düzenleme ve silme işlemleri yalnızca yönetici tarafından yapılabilir. Bu hesap sadece görüntüleme yetkisine sahip."});next()}
 const clean=(v)=>typeof v==="string"?v.trim():v;
