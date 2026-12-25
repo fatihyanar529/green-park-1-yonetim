@@ -475,7 +475,7 @@ async function importAidatWorkbookOnce(){
      );
      await client.query(
       "INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4::date,'Excel aktarımı',$5,$6,NULL)",
-      [charge.rows[0].id,apartmentId,addApplied,"Excel aylık toplamı; kesin tahsilat günü kaynak dosyada belirtilmemiş.",tx.rows[0].id]
+      [charge.rows[0].id,apartmentId,addApplied,paymentDate,"Excel aylık toplamı; kesin tahsilat günü kaynak dosyada belirtilmemiş.",tx.rows[0].id]
      );
      paymentCount++;
     }
