@@ -30,7 +30,7 @@ app.use("/api/dues-sharing", auth, (req, res, next) => {
 });
 
 // Personel ve demirbaş modülleri salt okunur: tüm kullanıcılar yalnızca görüntüleyebilir.
-for (const modulePath of ["/api/assets", "/api/employees"]) {
+for (const modulePath of ["/api/assets"]) {
  app.use(modulePath, (req, res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
    return res.status(403).json({error:"Bu bölüm açık izleme modundadır; ekleme, düzenleme ve silme kapalıdır."});
