@@ -445,6 +445,8 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
 <script>
 (function(){
+ window.addEventListener("error",function(event){const box=document.getElementById("loginError");if(box){box.textContent="Panel JavaScript hatası: "+(event.message||"Bilinmeyen hata")+" · Satır: "+(event.lineno||"?");}});
+ window.addEventListener("unhandledrejection",function(event){const box=document.getElementById("loginError");if(box){const reason=event.reason;box.textContent="Panel başlatma hatası: "+(reason&&reason.message?reason.message:String(reason||"Bilinmeyen hata"));}});
  const form=document.getElementById("loginForm");
  if(!form)return;
  form.addEventListener("submit",async function(event){
