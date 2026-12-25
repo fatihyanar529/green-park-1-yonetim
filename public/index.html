@@ -443,6 +443,33 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 </style></head><body>
 <header><img class="brandlogo header-logo-left" src="/green-park-logo.svg" alt="Green Park 1 Sitesi logosu"><div class="brandcopy header-brand-center"><div class="brand">GREEN PARK 1 <span style="font-weight:450">| Yönetim</span></div><div class="subbrand">Yeşil bir yaşam · Huzurlu bir yuva</div></div><div class="headright"><span id="who" class="userpill hidden"></span><button id="logout" class="ghost hidden">Çıkış</button><img class="brandlogo-right" src="/green-park-logo.svg" alt="Green Park 1 Sitesi amblemi"></div></header>
 <div id="login" class="login"><h1>Yönetici Girişi</h1><p class="muted">Yönetim paneline devam etmek için giriş yapın.</p><form id="loginForm"><input name="username" placeholder="Kullanıcı adı" autocomplete="username" required><input name="password" type="password" placeholder="Parola" autocomplete="current-password" required><button>Giriş yap</button><p id="loginError" class="small"></p></form></div>
+<script>
+(function(){
+ const form=document.getElementById("loginForm");
+ if(!form)return;
+ form.addEventListener("submit",async function(event){
+  event.preventDefault();
+  const button=form.querySelector("button");
+  const error=document.getElementById("loginError");
+  const username=form.elements.username.value.trim();
+  const password=form.elements.password.value;
+  if(!username||!password){error.textContent="Kullanıcı adı ve parola gerekli.";return;}
+  button.disabled=true;button.textContent="Giriş yapılıyor…";error.textContent="Sunucuya bağlanılıyor…";
+  try{
+   const response=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password}),cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||("Sunucu yanıtı: "+response.status));
+   if(!data.token||!data.user)throw new Error("Sunucudan geçerli oturum bilgisi alınamadı.");
+   localStorage.setItem("gp_token",data.token);
+   error.textContent="Giriş başarılı. Panel açılıyor…";
+   window.location.href="/?login="+Date.now();
+  }catch(err){
+   error.textContent="Giriş hatası: "+(err&&err.message?err.message:"Bağlantı kurulamadı.");
+   button.disabled=false;button.textContent="Giriş yap";
+  }
+ });
+})();
+</script>
 <main id="app" class="wrap hidden">
 <section class="welcome welcome-clock-layout"><div class="hero-clock" aria-label="Analog saat"><div class="clock-face"><span class="clock-number n12">12</span><span class="clock-number n3">3</span><span class="clock-number n6">6</span><span class="clock-number n9">9</span><i class="clock-hand hour-hand" id="analogHour"></i><i class="clock-hand minute-hand" id="analogMinute"></i><i class="clock-hand second-hand" id="analogSecond"></i><i class="clock-pin"></i></div><div class="clock-label">CANLI SAAT</div></div><div class="welcome-copy"><div class="eyebrow">GREEN PARK 1 SİTESİ · YÖNETİM PORTALI</div><h2>Yeşil bir yaşam, huzurlu bir yuva.</h2><p>Site yönetimi, aidat takibi ve ortak yaşam alanlarına ilişkin tüm işlemleriniz tek merkezde, güvenli ve düzenli.</p></div><div class="hero-date"><div class="hero-date-label">BUGÜNÜN TARİHİ</div><div class="hero-date-day" id="heroDateDay"></div><div class="hero-date-full" id="heroDateFull"></div><div class="hero-date-time" id="heroDateTime"></div></div></section>
 <div class="topline"><div><h1 id="pageTitle">Genel Bakış</h1><div class="muted small" id="pageDesc">Green Park 1 Site Yönetimi</div></div><div class="inline"><div id="today" aria-live="off"><span class="today-caption">BUGÜN</span><span class="today-date" id="todayDate"></span><span class="today-time" id="todayTime"></span></div></div></div>
@@ -602,7 +629,7 @@ function showApp(){ $("login").classList.add("hidden");$("app").classList.remove
 function roleName(r){return ({admin:"Yönetici",manager:"Yönetici yardımcısı",staff:"Personel",viewer:"Görüntüleme"})[r]||r}
 function logout(){localStorage.removeItem("gp_token");token=null;location.reload()}
 $("logout").onclick=logout;
-$("loginForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),error=$("loginError");if(button.disabled)return;button.disabled=true;button.textContent="Giriş yapılıyor…";error.textContent="";try{const d=await api("/login",{method:"POST",body:JSON.stringify(formData(form))});if(!d.token||!d.user)throw Error("Sunucudan geçerli oturum bilgisi alınamadı.");token=d.token;me=d.user;localStorage.setItem("gp_token",token);error.textContent="Giriş başarılı.";showApp()}catch(x){error.textContent="Giriş hatası: "+(x.message||"Bağlantı kurulamadı.");button.disabled=false;button.textContent="Giriş yap"}};
+// Login is handled by the standalone script above so it remains available if later dashboard scripts fail.
 async function start(){try{const d=await api("/me");me=d.user;showApp()}catch{logout()}}
 const titles={dashboard:["Genel Bakış","Site mali durumu ve kısa özet"],apartments:["Daireler","Blok ve daire bilgileri"],dues:["Aidat Takibi","Dönem borçları ve tahsilat"],"dues-sharing":["Aylık Aidat Paylaşımı","Aylık giderlerin dairelere dağıtımı"],cash:["Kasa","Gelir-gider hareketleri ve bakiye"],common:["Ortak Giderler","Site ortak alan ve hizmet giderleri"],assets:["Demirbaşlar","Site envanteri ve varlık takibi"],employees:["Personel","Çalışan ve ücret bilgileri"],users:["Kullanıcı Yönetimi","Erişim yetkileri ve kullanıcı hesapları"],profile:["Parola Değiştir","Hesap güvenliği"]};
 function switchPage(page){if((page==="users"||page==="dues-sharing"||page==="profile")&&me.role==="viewer")return; if(page==="users"&&me.role!=="admin")return;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=titles[page][0];$("pageDesc").textContent=titles[page][1];if(page==="dues")loadDues();if(page==="dues-sharing")loadDuesSharing();if(page==="cash")loadCash();if(page==="common")loadCommon();if(page==="assets")loadAssets();if(page==="employees")loadEmployees();if(page==="users")loadUsers()}
