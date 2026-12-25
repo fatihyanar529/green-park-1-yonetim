@@ -12,13 +12,15 @@ const num=(v)=>Number.isFinite(Number(v))?Number(v):0;
 const fixedDuesRate=(blockName,flatNo)=>["A","D"].includes(String(blockName||"").trim().toLocaleUpperCase("tr-TR"))&&[1,2,3,4].includes(Number(flatNo))?2350:2500;
 const blockApartmentLimit=(blockName)=>({A:16,B:12,C:12,D:16}[String(blockName||"").trim().toLocaleUpperCase("tr-TR")]||0);
 const validDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
-app.use("/api",(req,res,next)=>{
+app.use("/api",async(req,res,next)=>{
  if(["GET","HEAD","OPTIONS"].includes(req.method)||req.path==="/login"||req.path==="/change-password")return next();
  try{
-  const user=jwt.verify((req.headers.authorization||"").replace(/^Bearer\s+/i,""),process.env.JWT_SECRET);
-  if(user.role!=="admin")return res.status(403).json({error:"Bu hesap sadece görüntüleme yetkisine sahip. Tüm kayıt işlemlerini yalnızca yönetici yapabilir."});
-  req.user=user;next();
- }catch{return res.status(401).json({error:"Oturum süresi doldu. Yeniden giriş yapın."})}
+  const decoded=jwt.verify((req.headers.authorization||"").replace(/^Bearer\s+/i,""),process.env.JWT_SECRET);
+  const q=await db.query("SELECT id,username,role FROM app_users WHERE id=$1 AND active=true",[decoded.id]);
+  if(!q.rowCount)return res.status(401).json({error:"Hesap pasif veya bulunamadı. Yeniden giriş yapın."});
+  if(q.rows[0].role!=="admin")return res.status(403).json({error:"Bu hesap sadece görüntüleme yetkisine sahip. Aidat tahsilatı dahil hiçbir kayıt ekleyemez, düzenleyemez veya silemez."});
+  req.user=q.rows[0];next();
+ }catch(e){return res.status(401).json({error:"Oturum süresi doldu veya hesap doğrulanamadı. Yeniden giriş yapın."})}
 });
 
 app.post("/api/login",async(req,res)=>{try{const q=await db.query("SELECT id,username,password_hash,role FROM app_users WHERE username=$1 AND active=true",[clean(req.body.username)]);const u=q.rows[0];let valid=!!u&&await bcrypt.compare(req.body.password||"",u.password_hash);if(!valid&&u&&u.username===process.env.ADMIN_USERNAME&&req.body.password===process.env.ADMIN_PASSWORD){const recoveryHash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);await db.query("UPDATE app_users SET password_hash=$1 WHERE id=$2",[recoveryHash,u.id]);valid=true;}if(!valid)return res.status(401).json({error:"Kullanıcı adı veya parola hatalı."});const token=jwt.sign({id:u.id,username:u.username,role:u.role},process.env.JWT_SECRET,{expiresIn:"12h"});await log(u.id,"LOGIN","session",null);res.json({token,user:{id:u.id,username:u.username,role:u.role}})}catch(e){console.error(e);res.status(500).json({error:"Giriş yapılamadı."})}});
