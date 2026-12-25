@@ -796,7 +796,21 @@ async function loadDues(){
  }catch(e){toast(e.message,true)}
 }
 $("duesPeriod").onchange=loadDues;$("generateDues").onclick=async()=>{try{const d=await api("/dues/generate",{method:"POST",body:JSON.stringify({period:$("duesPeriod").value})});toast(d.message);await loadDues()}catch(e){toast(e.message,true)}};
-window.quickPay=(id,balance)=>{$("payApartment").value=id;$("payPeriod").value=$("duesPeriod").value;$("paymentForm").elements.amount.value=balance;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
+window.quickPay=async(id,balance)=>{
+ const apt=duesItems.find(x=>Number(x.apartment_id)===Number(id));
+ if(!apt)return toast("Daire bilgisi bulunamadı. Listeyi yenileyip tekrar deneyin.",true);
+ const period=$("duesPeriod").value||month;
+ const amount=Math.round(Number(balance)*100)/100;
+ if(!(amount>0))return toast("Tahsil edilecek kalan borç bulunmuyor.",true);
+ const label=apt.block_name+" Blok / "+apt.flat_no+" No";
+ if(!confirm(label+" dairesinin "+period+" dönemi için kalan "+money(amount)+" aidat borcu tahsil edilsin mi?\n\nOnaylandığında borç azalacak ve Kasa bölümüne tek bir Aidat Tahsilatı geliri kaydedilecektir."))return;
+ try{
+  const payload={apartment_id:Number(id),period,amount,payment_date:today,method:"Nakit",notes:"Aidat ekranından hızlı tahsilat"};
+  await api("/dues/payments",{method:"POST",body:JSON.stringify(payload)});
+  toast(label+" için "+money(amount)+" tahsil edildi; Kasa gelirine işlendi.");
+  await loadDues();await loadAll();
+ }catch(e){toast(e.message,true)}
+};
 $("paymentForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.apartment_id=Number(x.apartment_id);x.amount=Number(x.amount);await api("/dues/payments",{method:"POST",body:JSON.stringify(x)});e.target.elements.amount.value="";e.target.elements.notes.value="";toast("Aidat tahsilatı kaydedildi ve kasaya işlendi.");await loadDues();await loadAll()}catch(z){toast(z.message,true)}};
 async function loadDuesSharing(){
  try{
