@@ -210,11 +210,11 @@ app.get("/api/dues/three-unpaid",auth,async(req,res)=>{
    LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id) p ON p.charge_id=c.id
    WHERE a.active=true AND a.deleted_at IS NULL
    GROUP BY a.id,b.name,a.flat_no,a.owner_name,a.tenant_name
-   HAVING COUNT(c.id) FILTER(WHERE c.period < date_trunc('month',CURRENT_DATE)+INTERVAL '1 month' AND c.amount-COALESCE(p.paid,0)>0.005)>=3
+   HAVING COUNT(c.id) FILTER(WHERE c.period < date_trunc('month',CURRENT_DATE)+INTERVAL '1 month' AND c.amount-COALESCE(p.paid,0)>0.005)>=2
    ORDER BY unpaid_count DESC,b.name,a.flat_no
   `);
   res.json({items:q.rows});
- }catch(e){console.error("Three unpaid dues error:",e);res.status(500).json({error:"Üç aidat borcu listesi alınamadı."})}
+ }catch(e){console.error("Three unpaid dues error:",e);res.status(500).json({error:"İki aidat borcu listesi alınamadı."})}
 });
 app.post("/api/dues/generate",auth,writer,async(req,res)=>{
  const period=req.body.period;
