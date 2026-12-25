@@ -15,7 +15,7 @@ const validDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
 app.use("/api",(req,res,next)=>{
  if(["GET","HEAD","OPTIONS"].includes(req.method)||req.path==="/login"||req.path==="/change-password")return next();
  try{
-  const user=jwt.verify((req.headers.authorization||"").replace(/^Bearer\\s+/i,""),process.env.JWT_SECRET);
+  const user=jwt.verify((req.headers.authorization||"").replace(/^Bearer\s+/i,""),process.env.JWT_SECRET);
   if(user.role!=="admin")return res.status(403).json({error:"Bu hesap sadece görüntüleme yetkisine sahip. Tüm kayıt işlemlerini yalnızca yönetici yapabilir."});
   req.user=user;next();
  }catch{return res.status(401).json({error:"Oturum süresi doldu. Yeniden giriş yapın."})}
