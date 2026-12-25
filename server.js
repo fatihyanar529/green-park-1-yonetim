@@ -421,6 +421,80 @@ async function applyBlockApartmentCountsOnce(){
  }catch(e){await client.query("ROLLBACK");throw e;}
  finally{client.release()}
 }
+
+async function importAidatWorkbookOnce(){
+ const raw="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";
+ const payload=JSON.parse(require("zlib").gunzipSync(Buffer.from(raw,"base64")).toString("utf8"));
+ const residents=payload.apartments||[],periods=payload.periods||{};
+ if(residents.length!==56||Object.keys(periods).length!==5)throw new Error("Aidat Excel aktarımı doğrulaması başarısız: 56 daire ve 5 dönem bekleniyor.");
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const marker=await client.query("SELECT 1 FROM activity_logs WHERE action='AIDAT_WORKBOOK_IMPORT_20261225' LIMIT 1");
+  if(marker.rowCount){await client.query("COMMIT");return;}
+  const blocks=(await client.query("SELECT id,name FROM blocks")).rows;
+  const blockMap=new Map(blocks.map(b=>[String(b.name).trim().toLocaleUpperCase("tr-TR"),Number(b.id)]));
+  const apartmentMap=new Map();
+  for(const item of residents){
+   const blockName=String(item.block_name||"").trim().toLocaleUpperCase("tr-TR");
+   const blockId=blockMap.get(blockName),flatNo=Number(item.flat_no);
+   if(!blockId||!Number.isInteger(flatNo)||flatNo<1||flatNo>blockApartmentLimit(blockName)||!String(item.owner_name||"").trim()){
+    throw new Error("Aidat Excel sakin listesinde blok, daire veya isim hatası.");
+   }
+   const q=await client.query(
+    "INSERT INTO apartments(block_id,flat_no,floor_label,owner_name,tenant_name,phone,monthly_dues) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(block_id,flat_no) DO UPDATE SET floor_label=EXCLUDED.floor_label,owner_name=EXCLUDED.owner_name,tenant_name=EXCLUDED.tenant_name,phone=EXCLUDED.phone,monthly_dues=EXCLUDED.monthly_dues,active=true,deleted_at=NULL RETURNING id",
+    [blockId,flatNo,clean(item.floor_label)||null,clean(item.owner_name)||null,clean(item.tenant_name)||null,clean(item.phone)||null,fixedDuesRate(blockName,flatNo)]
+   );
+   apartmentMap.set(blockName+":"+flatNo,q.rows[0].id);
+  }
+  let chargeCount=0,paymentCount=0,advanceCount=0;
+  for(const [period,rows] of Object.entries(periods)){
+   if(!/^2026-(0[8-9]|1[0-2])$/.test(period)||!Array.isArray(rows)||rows.length!==56)throw new Error("Aidat Excel dönem doğrulaması başarısız: "+period);
+   const paymentDate=period+"-01";
+   for(const item of rows){
+    const blockName=String(item.block_name||"").trim().toLocaleUpperCase("tr-TR"),flatNo=Number(item.flat_no);
+    const apartmentId=apartmentMap.get(blockName+":"+flatNo);
+    const amount=Number(item.amount),paid=Number(item.paid),previousDebt=Number(item.previous_debt||0);
+    if(!apartmentId||!Number.isFinite(amount)||amount<0||!Number.isFinite(paid)||paid<0||!Number.isFinite(previousDebt)||previousDebt<0)throw new Error("Aidat tutarı geçersiz: "+period+" "+blockName+" "+flatNo);
+    const cap=amount+previousDebt;
+    const charge=await client.query(
+     "INSERT INTO dues_charges(apartment_id,period,amount,description) VALUES($1,$2::date,$3,'Aidat Excel aktarımı') ON CONFLICT(apartment_id,period) DO UPDATE SET amount=EXCLUDED.amount,description=EXCLUDED.description RETURNING id",
+     [apartmentId,paymentDate,amount]
+    );
+    chargeCount++;
+    const existing=await client.query("SELECT COALESCE(SUM(amount),0)::numeric(12,2) paid FROM dues_payments WHERE charge_id=$1",[charge.rows[0].id]);
+    const existingPaid=Number(existing.rows[0].paid||0);
+    const targetApplied=Math.min(paid,cap),targetAdvance=Math.max(0,paid-cap);
+    const existingApplied=Math.min(existingPaid,cap),existingAdvance=Math.max(0,existingPaid-cap);
+    const addApplied=Math.max(0,Math.round((targetApplied-existingApplied)*100)/100);
+    const addAdvance=Math.max(0,Math.round((targetAdvance-existingAdvance)*100)/100);
+    if(addApplied>0.005){
+     const tx=await client.query(
+      "INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Tahsilatı',$2,$3,$4::date,NULL) RETURNING id",
+      [apartmentId,"Aidat tahsilatı "+period+" · Excel aktarımı",addApplied,paymentDate]
+     );
+     await client.query(
+      "INSERT INTO dues_payments(charge_id,apartment_id,amount,payment_date,method,notes,transaction_id,created_by) VALUES($1,$2,$3,$4::date,'Excel aktarımı',$5,$6,NULL)",
+      [charge.rows[0].id,apartmentId,addApplied,"Excel aylık toplamı; kesin tahsilat günü kaynak dosyada belirtilmemiş.",tx.rows[0].id]
+     );
+     paymentCount++;
+    }
+    if(addAdvance>0.005){
+     await client.query(
+      "INSERT INTO transactions(apartment_id,kind,category,description,amount,transaction_date,created_by) VALUES($1,'income','Aidat Avansı',$2,$3,$4::date,NULL)",
+      [apartmentId,"Aidat avansı "+period+" · Excel aktarımı",addAdvance,paymentDate]
+     );
+     advanceCount++;
+    }
+   }
+  }
+  const details={source:payload.source,apartments_updated:residents.length,periods:Object.keys(periods),charges_processed:chargeCount,payment_records_added:paymentCount,advance_records_added:advanceCount,source_payment_dates_are_month_only:true};
+  await client.query("INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details) VALUES(NULL,'AIDAT_WORKBOOK_IMPORT_20261225','dues',NULL,$1)",[details]);
+  await client.query("COMMIT");
+  console.log("Aidat Excel aktarımı tamamlandı:",JSON.stringify(details));
+ }catch(e){await client.query("ROLLBACK");throw e;}
+ finally{client.release()}
+}
 async function applyFixedDuesTariffOnce(){
  const client=await db.connect();
  try{
@@ -526,5 +600,6 @@ async function importIncomeExpenseWorkbookOnce(){
  await importIncomeExpenseWorkbookOnce();
  await applyBlockApartmentCountsOnce();
  await applyFixedDuesTariffOnce();
+ await importAidatWorkbookOnce();
  app.listen(process.env.PORT||3000,()=>console.log("Green Park 1 Yönetim çalışıyor"));
 })().catch(e=>{console.error(e);process.exit(1)});
