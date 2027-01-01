@@ -964,7 +964,7 @@ async function loadCash(){
   const rows=await api("/cash");
   const inc=rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),out=rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0);
   $("cashTotals").textContent="Listelenen hareketler · Gelir: "+money(inc)+" · Gider: "+money(out)+" · Net: "+money(inc-out);
-  $("cashRows").innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.transaction_date?.slice(0,10))+'</td><td><span class="badge '+(x.kind==="expense"?"off":"")+'">'+(x.kind==="income"?"Gelir":"Gider")+'</span></td><td>'+esc(x.category)+'</td><td>'+esc(x.description)+'</td><td class="right">'+(x.kind==="expense"?"− ":"+ ")+money(x.amount)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Kasa hareketi bulunmuyor.</td></tr>';
+  $("cashRows").innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.transaction_date?.slice(0,10))+'</td><td><span class="badge '+(x.kind==="expense"?"off":"")+'">'+(x.kind==="income"?"Gelir":"Gider")+'</span></td><td>'+esc(x.category)+'</td><td>'+esc(x.description)+'</td><td class="right">'+(x.kind==="expense"?"− ":"+ ")+money(x.amount)+'</td><td>'+(me?.role==="admin"?'<button class="danger" type="button" onclick="deleteCashTransaction('+Number(x.id)+')">Sil</button>':'—')+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">Kasa hareketi bulunmuyor.</td></tr>';
  }catch(e){toast(e.message,true)}
  try{
   const planned=await api("/planned-cash");
@@ -976,6 +976,7 @@ async function loadCash(){
  }catch(e){$("plannedCashTotals").textContent="Planlanan giderler yüklenemedi: "+e.message}
 }
 $("cashClosingPeriod").value=month;$("refreshCashClosing").onclick=loadCash;$("cashClosingPeriod").onchange=loadCash;
+window.deleteCashTransaction=async id=>{if(me?.role!=="admin")return toast("Silme işlemi yalnızca yöneticiye açıktır.",true);if(!confirm("Bu kasa hareketini silmek istediğinize emin misiniz? İşlem geri alınamaz."))return;try{const d=await api("/cash/"+id,{method:"DELETE"});toast(d.message||"Kasa hareketi silindi.");await loadCash();await loadAll()}catch(e){toast(e.message,true)}};
 $("refreshCash").onclick=loadCash;$("cashForm").onsubmit=async e=>{e.preventDefault();if(me?.role!=="admin")return toast("Kasa hareketi ekleme yalnızca yöneticiye açıktır.",true);try{const x=formData(e.target);x.amount=Number(x.amount);await api("/cash",{method:"POST",body:JSON.stringify(x)});e.target.reset();$("cashDate").value=today;toast("Kasa hareketi kaydedildi.");await loadCash();await loadAll()}catch(z){toast(z.message,true)}};
 async function loadCommon(){try{const rows=await api("/common-expenses");$("commonRows").innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.expense_date?.slice(0,10))+'</td><td>'+esc(x.title)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.vendor)+'</td><td class="right">'+money(x.amount)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Ortak gider kaydı bulunmuyor.</td></tr>'}catch(e){toast(e.message,true)}}
 $("commonForm").onsubmit=async e=>{e.preventDefault();try{const x=formData(e.target);x.amount=Number(x.amount);await api("/common-expenses",{method:"POST",body:JSON.stringify(x)});e.target.reset();$("commonDate").value=today;toast("Ortak gider ve kasa kaydı oluşturuldu.");await loadCommon();await loadCash();await loadAll()}catch(z){toast(z.message,true)}};
