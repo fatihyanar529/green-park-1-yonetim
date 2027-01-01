@@ -568,6 +568,16 @@ header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
 <section id="page-dues-sharing" class="page hidden">
 <div class="panel">
  <div class="panelhead"><div><h2>Aylık aidat paylaşımı</h2><div class="muted small">Seçilen ayın kasa giderlerini aktif dairelere eşit paylaştırır.</div></div><div class="inline"><input id="sharingPeriod" type="month"><button class="secondary" id="refreshSharing">Hesapla</button></div></div>
+ <div class="panel" style="background:#effaf0;border-color:#b9e2c1;margin:12px 0 16px">
+  <div class="panelhead"><div><h2>Personel ve yönetici giderleri · Elle giriş</h2><div class="muted small">Bu iki tutar Gider Dökümü sayfasından otomatik alınmaz. Seçilen ay için buraya bir kez girilir.</div></div><span class="badge">Manuel</span></div>
+  <form id="manualSharingForm">
+   <div class="formgrid two">
+    <div class="field"><label>Personel gideri (₺)</label><input id="sharePersonnel" name="personnel_amount" type="number" min="0" step=".01" value="0" required></div>
+    <div class="field"><label>Yönetici maaşı (₺)</label><input id="shareManager" name="manager_amount" type="number" min="0" step=".01" value="0" required></div>
+   </div>
+   <div class="toolbar"><button data-write type="submit" id="saveManualSharing">Elle girilen tutarları kaydet</button><span class="muted small">Kaydedilen tutarlar seçilen aya özel saklanır.</span></div>
+  </form>
+ </div>
  <div class="cards">
   <div class="card"><div class="metric-label">Aylık toplam gider</div><div class="metric" id="shareTotal">—</div><div class="metric-note">Kasa ve ortak gider kayıtlarından</div></div>
   <div class="card"><div class="metric-label">Paylaşılacak daire</div><div class="metric" id="shareCount">—</div><div class="metric-note">Aktif daireler</div></div>
@@ -902,6 +912,8 @@ async function loadDuesSharing(){
   const period=$("sharingPeriod").value||month;
   const d=await api("/dues-sharing?period="+encodeURIComponent(period));
   $("shareTotal").textContent=money(d.total_expense);
+  $("sharePersonnel").value=Number(d.manual_costs?.personnel_amount||0).toFixed(2);
+  $("shareManager").value=Number(d.manual_costs?.manager_amount||0).toFixed(2);
   $("shareCount").textContent=d.apartment_count;
   $("shareAverage").textContent=d.apartment_count?money(Number(d.total_expense)/d.apartment_count):"—";
   $("expenseCount").textContent=d.expenses.length+" gider kaydı";
@@ -923,6 +935,18 @@ async function loadDuesSharing(){
 }
 $("refreshSharing").onclick=loadDuesSharing;
 $("sharingPeriod").onchange=loadDuesSharing;
+$("manualSharingForm").onsubmit=async e=>{
+ e.preventDefault();
+ if(me?.role!=="admin")return toast("Elle gider girişi yalnızca yöneticiye açıktır.",true);
+ const personnel=Number($("sharePersonnel").value||0),manager=Number($("shareManager").value||0);
+ if(personnel<0||manager<0)return toast("Gider tutarları sıfırdan küçük olamaz.",true);
+ const button=$("saveManualSharing");button.disabled=true;
+ try{
+  const result=await api("/dues-sharing/manual",{method:"PUT",body:JSON.stringify({period:$("sharingPeriod").value||month,personnel_amount:personnel,manager_amount:manager})});
+  toast(result.message);await loadDuesSharing();
+ }catch(err){toast(err.message,true)}
+ finally{button.disabled=false}
+};
 $("applySharing").onclick=async()=>{
  const period=$("sharingPeriod").value||month;
  if(!confirm(period+" dönemi giderleri dairelere paylaştırılsın ve aidat borçlarına aktarılsın mı?"))return;
