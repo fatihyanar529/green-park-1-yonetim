@@ -318,10 +318,20 @@ app.use("/api/common-expenses",auth,(req,res,next)=>{if(!["GET","HEAD","OPTIONS"
 app.get("/api/common-expenses",auth,async(req,res)=>res.json((await db.query("SELECT e.*,t.id transaction_id FROM common_expenses e LEFT JOIN transactions t ON t.id=e.transaction_id ORDER BY e.expense_date DESC,e.id DESC")).rows));
 app.post("/api/common-expenses",auth,writer,async(req,res)=>{const x=req.body;if(!clean(x.title)||!clean(x.category)||num(x.amount)<=0)return res.status(400).json({error:"Gider adı, kategori ve pozitif tutar gerekli."});const c=await db.connect();try{await c.query("BEGIN");const t=await c.query("INSERT INTO transactions(kind,category,description,amount,transaction_date,created_by) VALUES('expense',$1,$2,$3,$4,$5) RETURNING id",[clean(x.category),clean(x.title),num(x.amount),validDate(x.expense_date)?x.expense_date:new Date().toISOString().slice(0,10),req.user.id]);const e=await c.query("INSERT INTO common_expenses(title,category,amount,expense_date,vendor,description,transaction_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[clean(x.title),clean(x.category),num(x.amount),validDate(x.expense_date)?x.expense_date:new Date().toISOString().slice(0,10),clean(x.vendor)||null,clean(x.description)||null,t.rows[0].id,req.user.id]);await c.query("COMMIT");await log(req.user.id,"CREATE","common_expense",e.rows[0].id);res.status(201).json(e.rows[0])}catch(e){await c.query("ROLLBACK");res.status(400).json({error:"Ortak gider kaydedilemedi."})}finally{c.release()}});
 
+async function ensureDuesSharingManualTable(){
+ await db.query(`CREATE TABLE IF NOT EXISTS dues_sharing_manual_costs (
+  period date PRIMARY KEY,
+  personnel_amount numeric(12,2) NOT NULL DEFAULT 0 CHECK(personnel_amount>=0),
+  manager_amount numeric(12,2) NOT NULL DEFAULT 0 CHECK(manager_amount>=0),
+  updated_at timestamptz NOT NULL DEFAULT NOW(),
+  updated_by bigint NULL REFERENCES app_users(id) ON DELETE SET NULL
+ )`);
+}
 async function calculateDuesSharing(client,period){
  const start=period+"-01";
- const [expenseRows,apartmentRows,latestRows]=await Promise.all([
-  client.query("SELECT id,transaction_date,category,COALESCE(description,category) title,amount FROM transactions WHERE kind='expense' AND transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') ORDER BY transaction_date,id",[start]),
+ await ensureDuesSharingManualTable();
+ const [expenseRows,apartmentRows,latestRows,manualRows]=await Promise.all([
+  client.query("SELECT id,transaction_date,category,COALESCE(description,category) title,amount FROM transactions WHERE kind='expense' AND transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') AND NOT (lower(COALESCE(category,'')||' '||COALESCE(description,'')) ~ '(personel|yönetici|yonetici|maaş|maas)') ORDER BY transaction_date,id",[start]),
   client.query(`SELECT a.id apartment_id,b.name block_name,a.flat_no,a.owner_name,a.tenant_name,
     dc.id charge_id,COALESCE(dc.amount,0) current_charge,COALESCE(p.paid,0) paid
     FROM apartments a JOIN blocks b ON b.id=a.block_id
@@ -329,9 +339,16 @@ async function calculateDuesSharing(client,period){
     LEFT JOIN (SELECT charge_id,SUM(amount) paid FROM dues_payments GROUP BY charge_id) p ON p.charge_id=dc.id
     WHERE a.active=true AND a.deleted_at IS NULL
     ORDER BY b.name,a.flat_no`,[start]),
-  client.query("SELECT id,total_expense,apartment_count,created_at FROM dues_distributions WHERE period=$1::date ORDER BY created_at DESC,id DESC LIMIT 1",[start])
+  client.query("SELECT id,total_expense,apartment_count,created_at FROM dues_distributions WHERE period=$1::date ORDER BY created_at DESC,id DESC LIMIT 1",[start]),
+  client.query("SELECT personnel_amount,manager_amount FROM dues_sharing_manual_costs WHERE period=$1::date",[start])
  ]);
- const total=expenseRows.rows.reduce((sum,row)=>sum+Math.round(Number(row.amount)*100),0);
+ const manual=manualRows.rows[0]||{personnel_amount:0,manager_amount:0};
+ const manualExpenses=[
+  {id:"manual-personnel",transaction_date:start,category:"Personel gideri (elle giriş)",title:"Personel gideri (elle giriş)",amount:Number(manual.personnel_amount||0)},
+  {id:"manual-manager",transaction_date:start,category:"Yönetici maaşı (elle giriş)",title:"Yönetici maaşı (elle giriş)",amount:Number(manual.manager_amount||0)}
+ ].filter(x=>Number(x.amount)>0);
+ const allExpenses=[...expenseRows.rows,...manualExpenses];
+ const total=allExpenses.reduce((sum,row)=>sum+Math.round(Number(row.amount)*100),0);
  const count=apartmentRows.rowCount;
  const base=count?Math.floor(total/count):0;
  const remainder=count?total%count:0;
@@ -339,7 +356,7 @@ async function calculateDuesSharing(client,period){
   const shareCents=base+(i<remainder?1:0),paidCents=Math.round(Number(row.paid)*100);
   return {...row,share_amount:(shareCents/100).toFixed(2),share_cents:shareCents,paid_cents:paidCents,balance_amount:((shareCents-paidCents)/100).toFixed(2),can_apply:shareCents>=paidCents};
  });
- return {period,total_expense:(total/100).toFixed(2),apartment_count:count,items,expenses:expenseRows.rows,
+ return {period,total_expense:(total/100).toFixed(2),apartment_count:count,items,expenses:allExpenses,manual_costs:{personnel_amount:Number(manual.personnel_amount||0),manager_amount:Number(manual.manager_amount||0)},
   can_apply:total>0&&count>0&&items.every(x=>x.can_apply),
   blocked_items:items.filter(x=>!x.can_apply).map(x=>({block_name:x.block_name,flat_no:x.flat_no,paid:(x.paid_cents/100).toFixed(2),share:x.share_amount})),
   latest_distribution:latestRows.rows[0]||null};
@@ -348,6 +365,17 @@ app.get("/api/dues-sharing",auth,async(req,res)=>{
  const period=req.query.period||new Date().toISOString().slice(0,7);
  if(!/^\d{4}-\d{2}$/.test(period))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
  try{res.json(await calculateDuesSharing(db,period))}catch(e){console.error(e);res.status(500).json({error:"Aidat paylaşımı hesaplanamadı."})}
+});
+app.put("/api/dues-sharing/manual",auth,writer,async(req,res)=>{
+ const period=req.body.period,personnel=num(req.body.personnel_amount),manager=num(req.body.manager_amount);
+ if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(personnel<0||manager<0)return res.status(400).json({error:"Gider tutarları sıfırdan küçük olamaz."});
+ try{
+  await ensureDuesSharingManualTable();
+  await db.query("INSERT INTO dues_sharing_manual_costs(period,personnel_amount,manager_amount,updated_by) VALUES(($1||'-01')::date,$2,$3,$4) ON CONFLICT(period) DO UPDATE SET personnel_amount=EXCLUDED.personnel_amount,manager_amount=EXCLUDED.manager_amount,updated_at=NOW(),updated_by=EXCLUDED.updated_by",[period,personnel,manager,req.user.id]);
+  await log(req.user.id,"UPDATE","dues_sharing_manual",null,{period,personnel_amount:personnel,manager_amount:manager});
+  res.json({message:"Personel gideri ve yönetici maaşı kaydedildi."});
+ }catch(e){console.error(e);res.status(500).json({error:"Elle girilen giderler kaydedilemedi."})}
 });
 app.post("/api/dues-sharing/apply",auth,writer,async(req,res)=>{
  const period=req.body.period;
