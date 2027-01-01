@@ -331,7 +331,7 @@ async function calculateDuesSharing(client,period){
  const start=period+"-01";
  await ensureDuesSharingManualTable();
  const [expenseRows,apartmentRows,latestRows,manualRows]=await Promise.all([
-  client.query("SELECT id,transaction_date,category,COALESCE(description,category) title,amount FROM transactions WHERE kind='expense' AND transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') AND NOT (lower(COALESCE(category,'')||' '||COALESCE(description,'')) ~ '(personel|yönetici|yonetici|maaş|maas)') ORDER BY transaction_date,id",[start]),
+  client.query("SELECT id,transaction_date,category,COALESCE(description,category) title,amount FROM transactions WHERE kind='expense' AND transaction_date >= $1::date AND transaction_date < ($1::date + INTERVAL '1 month') AND NOT (translate(lower(COALESCE(category,'')||' '||COALESCE(description,'')),'ıİşŞğĞüÜöÖçÇ','iisSgGuUoOcC') ~ '(personel|yonetim|yonetici|maas|calisan|staff|salary|wage)') ORDER BY transaction_date,id",[start]),
   client.query(`SELECT a.id apartment_id,b.name block_name,a.flat_no,a.owner_name,a.tenant_name,
     dc.id charge_id,COALESCE(dc.amount,0) current_charge,COALESCE(p.paid,0) paid
     FROM apartments a JOIN blocks b ON b.id=a.block_id
@@ -368,7 +368,7 @@ app.get("/api/dues-sharing",auth,async(req,res)=>{
 });
 app.put("/api/dues-sharing/manual",auth,writer,async(req,res)=>{
  const period=req.body.period,personnel=num(req.body.personnel_amount),manager=num(req.body.manager_amount);
- if(!/^\\d{4}-\\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
+ if(!/^\d{4}-\d{2}$/.test(period||""))return res.status(400).json({error:"Ay YYYY-AA biçiminde olmalı."});
  if(personnel<0||manager<0)return res.status(400).json({error:"Gider tutarları sıfırdan küçük olamaz."});
  try{
   await ensureDuesSharingManualTable();
